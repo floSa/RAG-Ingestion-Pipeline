@@ -57,11 +57,15 @@ case "${1:-}" in
         outil src.verify_data
         outil src.verify_contract
         ;;
+    mesurer)
+        dc run --rm --no-deps -T -e PYTHONPATH=/app -w /app -v "$PWD/essai:/essai:ro" \
+            docling-service python /essai/mesurer_recuperation.py
+        ;;
     outil) shift; outil "$@" ;;
     dc) shift; dc "$@" ;;
     demonter) dc --profile studio down -v ;;
     *)
-        echo "usage : essai/essai.sh monter | controler | reingerer | outil <module> | dc ... | demonter"
+        echo "usage : essai/essai.sh monter | controler | reingerer | mesurer | outil <module> | dc ... | demonter"
         exit 2
         ;;
 esac
