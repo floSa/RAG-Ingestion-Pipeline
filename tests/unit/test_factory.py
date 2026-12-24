@@ -1667,3 +1667,39 @@ class TestUnEchecNEstRetenteQueSiLeStoreEstEnCause:
             factory._await_job(ContexteEspion("pdfs/a.pdf"), "http://docling", "j1")
 
         assert leve.value.allow_retries is attendu
+
+
+class TestUnFichierRemplaceParUnePlusAncienneVersionEstVu:
+    """Remettre une sauvegarde en place pose une date plus ancienne : le capteur
+    ne comparait qu'avec `<`, et l'index gardait l'autre version."""
+
+    def test_l_aller_retour_entre_deux_versions_redemande_chaque_fois(self, tmp_path, monkeypatch):
+        monkeypatch.setenv("SOURCE_DIR", str(tmp_path))
+        get_settings.cache_clear()
+        try:
+            _corpus(tmp_path, 1)
+            fichier = next((tmp_path / "captures").glob("*.html"))
+            built = build_source(_html_source(name="cap"))
+            vues: list[str] = []
+            curseur = None
+            with DagsterInstance.ephemeral() as instance:
+                # 1000 deux fois : la sauvegarde revient a une date deja ingeree,
+                # dont la cle de run est donc deja consommee.
+                for mtime in (1000.5, 2000.5, 1000.5, 2000.5):
+                    os.utime(fichier, (mtime, mtime))
+                    context = build_sensor_context(instance=instance, cursor=curseur)
+                    demandes = built.sensor(context).run_requests
+                    curseur = context.cursor
+                    assert len(demandes) == 1, mtime
+                    cle = demandes[0].run_key
+                    assert cle not in vues, "Dagster ecarterait cette demande en silence"
+                    vues.append(cle)
+                    create_run_for_test(
+                        instance, tags={RUN_KEY_TAG: cle, SENSOR_NAME_TAG: "cap_sensor"}
+                    )
+                assert vues[0].endswith("_1000.5") and vues[1].endswith("_2000.5")
+
+                context = build_sensor_context(instance=instance, cursor=curseur)
+                assert built.sensor(context).run_requests == []
+        finally:
+            get_settings.cache_clear()

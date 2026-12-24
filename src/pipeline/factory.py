@@ -562,7 +562,8 @@ def _cles_deja_consommees(
     de l'historique. Mesure du 22 septembre 2026, corpus reel :
 
     - corpus inchange : aucune requete (aucune demande, fonction non appelee) ;
-    - un document ajoute ou modifie : 1 requete. C'est le cas courant ;
+    - un document ajoute : 1 requete ; un document modifie : 2 (le capteur
+      verifie d'abord sa cle, voir « retour » dans `file_sensor`) ;
     - premier tick, curseur perdu ou reingestion : une requete par fichier
       retenu, soit 22 pour `livres_html` et 1 pour `pdfs`.
 
@@ -708,7 +709,9 @@ def _build_sensor(
             mtime = os.path.getmtime(f)
             last_mtime = cursor_data.get(partition_key)
 
-            if not last_mtime or float(last_mtime) < mtime:
+            # `!=` et non `<` : une copie de sauvegarde remise en place porte
+            # une date plus ancienne, et son contenu a pourtant change.
+            if not last_mtime or float(last_mtime) != mtime:
                 # Sans marqueur, la cle garde sa forme historique : pour un
                 # fichier inchange, elle est deja dans l'historique et rien ne
                 # repart. Seul le marqueur produit une cle neuve, qui porte son
@@ -718,6 +721,15 @@ def _build_sensor(
                     if etiquette
                     else f"{source.name}_{partition_key}_{mtime}"
                 )
+                if (
+                    last_mtime
+                    and not etiquette
+                    and _cles_deja_consommees(context.instance, nom_du_capteur, [run_key])
+                ):
+                    # Le fichier revient a une date deja ingeree. Le curseur
+                    # prouve qu'il a change depuis : la demande est legitime, et
+                    # la cle nominale la ferait ecarter par Dagster.
+                    run_key += f"_retour_{int(time.time())}"
                 context.log.info(f"Requesting run for partition: {partition_key}")
                 run_requests.append(RunRequest(run_key=run_key, partition_key=partition_key))
                 cles_demandees.append(run_key)
