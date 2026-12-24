@@ -78,15 +78,20 @@ La cible lance `uv run pip-audit -r requirements.txt -r src/docling_service/requ
   `--enable_authorize` : le couple `NEBULA_USER` / `NEBULA_PASSWORD` n'y est
   pas un contrôle d'accès. La protection de ces deux stores est l'isolation
   réseau.
+- ChromaDB 1.5.9 : la base OSV liste quatre failles du paquet Python, dont une
+  critique (CVE-2026-45829, exécution de code sans authentification). Elle vise
+  le serveur écrit en Python. L'image 1.5.9 contient le serveur en Rust, sans
+  Python ; `docling-service` n'emploie que le client. `make audit` continue de
+  signaler le paquet.
 - Pour joindre un service interne en débogage, passer par un conteneur du
   réseau (`docker compose exec …`), ou ajouter un `docker-compose.override.yml`
   local, non versionné, qui publie le port voulu.
 
 ## Conteneurs
 
-- Images de base sur un tag fixe (`python:3.12-slim`, sans digest) ; les
-  images tierces sont elles aussi sur un tag de version (`chromadb/chroma:0.6.3`,
-  `vesoft/nebula-*:v3.6.0`, `chrislusf/seaweedfs:3.80`, `postgres:15-alpine`…).
+- Images de base sur un tag fixe (`python:3.12-slim`, sans digest).
+  `chromadb/chroma:1.5.9` est figée par empreinte ; les autres images tierces
+  sont sur un tag de version (`vesoft/nebula-*:v3.6.0`, `chrislusf/seaweedfs:3.80`, `postgres:15-alpine`…).
 - Utilisateur non-root dans les deux Dockerfiles du dépôt (`USER dagster` dans
   `Dockerfile.dagster`, `USER docling` dans `Dockerfile.docling`).
 - `--no-install-recommends` à l'installation des paquets système, pour réduire

@@ -129,4 +129,4 @@ Le corpus en service est entièrement anglais : tous ses chunks portent `en` ([l
 ## Problèmes rencontrés et solutions
 - **Service absent après un redémarrage de la machine** :
   - *Problème* : sans politique de redémarrage, le conteneur ChromaDB ne repartait pas après un arrêt de la machine (par exemple une fermeture de WSL). `docling-service` ne trouvait plus la base et l'écriture des vecteurs échouait.
-  - *Solution* : `restart: unless-stopped` sur le service dans `docker-compose.yml`. ChromaDB repart et relit ses collections depuis le volume `Datas/database/chromadb/`.
+  - *Solution* : `restart: unless-stopped` sur le service dans `docker-compose.yml`. ChromaDB repart et relit ses collections depuis le volume `Datas/database/chromadb-1.x/`.

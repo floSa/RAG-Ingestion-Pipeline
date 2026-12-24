@@ -15,7 +15,7 @@ Dix services, déclarés dans `docker-compose.yml` :
 
 | Service           | Image / build                        | Port interne | Port hôte | Rôle                                  |
 |-------------------|--------------------------------------|--------------|-----------|---------------------------------------|
-| chromadb          | `chromadb/chroma:0.6.3`              | 8000         | —         | Base vectorielle                      |
+| chromadb          | `chromadb/chroma:1.5.9`              | 8000         | —         | Base vectorielle                      |
 | metad             | `vesoft/nebula-metad:v3.6.0`         | 9559         | —         | NebulaGraph : métadonnées             |
 | storaged          | `vesoft/nebula-storaged:v3.6.0`      | 9779         | —         | NebulaGraph : stockage                |
 | graphd            | `vesoft/nebula-graphd:v3.6.0`        | 9669         | —         | NebulaGraph : moteur de requête       |
@@ -133,7 +133,7 @@ images HTML de Dagster (`src/pipeline/media.py`).
 | `Datas/htms/`                    | Documents HTML sources                       |
 | `Datas/mds/`                     | Documents Markdown sources                   |
 | `Datas/.cleaned/`                | HTML nettoyés, générés par le pipeline       |
-| `Datas/database/chromadb/`       | Persistance ChromaDB                         |
+| `Datas/database/chromadb-1.x/`   | Persistance ChromaDB                         |
 | `Datas/database/nebula/meta/`    | Persistance NebulaGraph (`metad`)            |
 | `Datas/database/nebula/storage/` | Persistance NebulaGraph (`storaged`)         |
 | `Datas/database/seaweedfs/`      | Persistance du stockage d'objets             |

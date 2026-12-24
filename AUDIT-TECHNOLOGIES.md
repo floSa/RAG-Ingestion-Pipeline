@@ -15,7 +15,7 @@ Un paquet abandonné mais permissif reste utilisable en code fermé : le risque 
 - ❌ **PyMuPDF est AGPL-3.0** (ou licence commerciale Artifex). Il est importé dans le code : livraison on-prem bloquée, SaaS en zone grise ⚖️.
 - ❌ **Aucun fichier `LICENSE`** dans le projet.
 - ⚠️ **NebulaGraph est à l'arrêt** (dernière release serveur 2024-05-17). Apache-2.0, donc commercialisable, mais sans correctifs. Le compose déploie même v3.6.0.
-- ⚠️ **Plusieurs versions très en retard** : SeaweedFS 3.80, docling 2.117, torch 2.5.1, chromadb 0.6.3.
+- ⚠️ **Plusieurs versions très en retard** : SeaweedFS 3.80, docling 2.117, torch 2.5.1. (chromadb : passé en 1.5.9 le 2026-12-24.)
 - ✅ Tout le reste est permissif (MIT, BSD, Apache-2.0), avec quelques MPL/LGPL acceptables non modifiés.
 
 ---
@@ -29,8 +29,7 @@ Un paquet abandonné mais permissif reste utilisable en code fermé : le risque 
 | P1 | SeaweedFS 3.80 → 4.52 (tester `s3.json`) | Dizaines d'avis, dont IAM gRPC non authentifié et SSRF |
 | P1 | docling → 2.132 ou plus (2.146 dispo), Pillow ≥ 13 | 10 avis docling, 39 avis Pillow |
 | P1 | torch → version CPU (2.15), ou cu126 ou plus | 20 avis torch 2.5.1, dont RCE `torch.load` ; retire NVIDIA |
-| P1 | Couper la télémétrie Chroma : `ANONYMIZED_TELEMETRY=False` | Active par défaut, jamais coupée dans le dépôt |
-| P1 | Plan de sortie de chromadb 0.6.3 et NebulaGraph, avec RAG-Agent-Chat | Stores partagés |
+| P1 | Plan de sortie de NebulaGraph, avec RAG-Agent-Chat | Stores partagés |
 | P1 | Pré-embarquer les poids OCR et embeddings | Téléchargés au runtime (HF, modelscope.cn) : bloque un site isolé |
 | P2 | Retirer le pin `antlr4 4.9.3` (essai de build) | Semble sans objet |
 | P2 | minio-py → boto3 (déjà prévu dans `livraison.md:847`) | SDK RALENTI |
@@ -57,7 +56,7 @@ Un paquet abandonné mais permissif reste utilisable en code fermé : le risque 
 | docling-core | Modèle de document | 2.89.0 → 2.105.0 | ACTIF | MIT | ✅ |
 | fastapi, uvicorn, python-multipart | API du service | 0.141.1, 0.52.1, 0.0.32 | ACTIF | MIT, BSD-3, Apache-2.0 | ✅ |
 | **nebula3-python** | Client graphe | 3.8.3 (2024-10-22) | **ABANDONNÉ** | Apache-2.0 | ⚠️ |
-| chromadb (client) | Base vectorielle | 0.6.3 (2025-01) → 1.5.9 | Version figée ancienne | Apache-2.0 | ⚠️ 3 avis sans correctif |
+| chromadb (client) | Base vectorielle | 1.5.9 (2026-05) | RALENTI | Apache-2.0 | ⚠️ 4 avis sans correctif, côté serveur Python (non utilisé). Le client 1.5.9 n'envoie plus de télémétrie |
 | sentence-transformers | Embeddings | 5.6.1 → 6.2.0 | ACTIF | Apache-2.0 | ✅ |
 | transformers | Dépendance | 5.14.1 → 5.22.1 | ACTIF | Apache-2.0 | ✅ |
 | torch, torchvision, torchaudio | Calcul | 2.5.1 (cu121) → 2.15.0 | Amont ACTIF, index cu121 figé | BSD-3 + NVIDIA | ⚠️ voir 3 bis |
@@ -76,7 +75,6 @@ Un paquet abandonné mais permissif reste utilisable en code fermé : le risque 
 | shapely | BSD-3 + GEOS **LGPL-2.1** | ⚠️ Idem. |
 | tld | MPL-1.1 ou GPL-2.0 ou LGPL-2.1+ | ✅ Choisir MPL-1.1. |
 | certifi, tqdm, orjson | MPL-2.0 | ✅ non modifiés |
-| chroma-hnswlib | Apache-2.0 | ABANDONNÉ (2024-07), disparaît avec chromadb 1.x |
 | pypdfium2 | BSD-3 ou Apache-2.0 | ✅ Déjà présent : solution pour PyMuPDF |
 
 L'image docling ne verrouille que ses dépendances directes. Ce qu'elle installe dépend de la date de build.
@@ -100,7 +98,7 @@ Aucun LLM ni reranker dans ce projet.
 
 | Composant | Version | Dernière | Maintenance | Licence | Risque |
 |---|---|---|---|---|---|
-| chromadb/chroma (serveur) | 0.6.3 | 1.5.9 | Version figée ancienne | Apache-2.0 | Passer en 1.x change l'API **et** les données |
+| chromadb/chroma (serveur) | 1.5.9 | 1.5.9 | RALENTI | Apache-2.0 | Serveur en Rust, sans Python. Port jamais publié |
 | nebula-metad, storaged, graphd | **v3.6.0** | v3.8.0 (2024-05-17) | **ABANDONNÉ** | Apache-2.0 | Pas de correctif. Édition Enterprise à clé distincte. |
 | nebula-graph-studio | v3.8.0 | v3.10.0 (2024-05) | ABANDONNÉ | Apache-2.0 | Ne pas livrer (port 7001) |
 | seaweedfs | **3.80** | 4.52 (2026-11-02) | ACTIF | Apache-2.0 | Dizaines d'avis. Seuls les ports internes sont exposés. |
@@ -140,11 +138,10 @@ Apache-2.0 : utilisable en code fermé. Palier sans migration : v3.6.0 → v3.8.
 | ❌ FalkorDB | SSPLv1 | v6.0.3 | L | SSPL non OSI : bloque le SaaS |
 | ❌ Kuzu | MIT | 0.11.3 (2025-10) | n/a | **Archivé** |
 
-### chromadb 0.6.3
+### chromadb 1.5.9
 
 | Alternative | Licence | Dernière release | Effort | Limites |
 |---|---|---|---|---|
-| chromadb 1.5.9 | Apache-2.0 | 2026-05-05 | M | Client, serveur et données. À coordonner avec Chat (déjà en 1.5.9). |
 | Qdrant 1.20.0 | Apache-2.0 | 2026-10-22 | M | Serveur dédié |
 | pgvector 0.8.7 | PostgreSQL License | ACTIF | M | Postgres déjà dans la pile |
 | LanceDB 0.41.0 | Apache-2.0 | 2026-10-29 | M | Embarqué |

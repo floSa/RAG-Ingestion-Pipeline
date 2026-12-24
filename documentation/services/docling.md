@@ -32,7 +32,7 @@ sur PyPI. Elle **n'exige pas de GPU** : sans runtime nvidia, `torch` retombe sur
 le processeur. `accelerate` est épinglé en 1.15.0 : la 1.16 exige torch 2.6, et `pip`
 remplaçait alors torch 2.5.1 par la dernière version de PyPI. Les autres versions sont épinglées dans
 `src/docling_service/requirements.txt` (`docling==2.117.0`,
-`chromadb==0.6.3`, `minio==7.2.20`, `pymupdf==1.28.0`,
+`chromadb==1.5.9`, `minio==7.2.20`, `pymupdf==1.28.0`,
 `sentence-transformers==5.6.1`…).
 
 ## Ressources

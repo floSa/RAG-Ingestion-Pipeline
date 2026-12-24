@@ -10,11 +10,13 @@ Base vectorielle qui stocke les chunks des documents et leurs embeddings, pour l
 
 | Service | Image | Conteneur | Port d'écoute | Publié sur l'hôte |
 |---|---|---|---|---|
-| `chromadb` | `chromadb/chroma:0.6.3` | nom attribué par Compose | 8000 (`expose`) | non |
+| `chromadb` | `chromadb/chroma:1.5.9`, figée par empreinte | nom attribué par Compose | 8000 (`expose`) | non |
 
 Réseau `rag_network`, `restart: unless-stopped`.
 
-Le client Python (`chromadb==0.6.3`, `src/docling_service/requirements.txt`) est tenu sur la même version que l'image serveur, alors que la branche 1.x existe. `rag-agent-chat` est passé de son côté en 1.5.9 : monter ici du 0.x au 1.x suppose de changer le client et l'image ensemble, puis de vérifier que les collections déjà écrites restent lisibles.
+Le client Python (`chromadb==1.5.9`, `src/docling_service/requirements.txt`), l'image serveur et le client de `rag-agent-chat` ont la même version. Les trois se montent ensemble : le client 0.6.3 échoue face au serveur 1.5.9.
+
+**Ne jamais publier le port.** ChromaDB n'a aucune authentification. Pour un dépannage, `127.0.0.1:18000:8000` dans un `docker-compose.override.yml` local, jamais `8080:8000` (ouvert à tout le réseau).
 
 ## Collection
 
@@ -24,9 +26,13 @@ Ses métadonnées de collection portent la clé `embedding_model` : le modèle q
 
 ## Volume
 
-`./Datas/database/chromadb:/chroma/chroma`
+`./Datas/database/chromadb-1.x:/data`
 
-**Les collections supprimées y restent.** ChromaDB 0.6.3 ne retire pas les lignes d'une collection supprimée de `chroma.sqlite3`, ni son dossier d'index (reproduit le 24 décembre 2026 : 5 suppressions de 2 000 passages, 10 000 lignes orphelines). Les réponses n'en souffrent pas, seul le disque grossit. La commande officielle `chroma utils vacuum` ne les retire pas non plus (même essai : 10 000 lignes avant, 10 000 après). Seul remède sûr : profiter d'une réingestion complète pour repartir d'un dossier `Datas/database/chromadb` vide, service arrêté.
+La 1.x écrit dans `/data` (la 0.6.3 écrivait dans `/chroma/chroma`). Un autre point de montage démarre une base vide, sans erreur, et la perd à la recréation du conteneur ; un test du dépôt le vérifie.
+
+`Datas/database/chromadb` est l'ancien dossier de la 0.6.3. Il n'est plus monté ni modifié : il sert au retour arrière.
+
+**Lignes mortes.** La 0.6.3 gardait les lignes des collections supprimées : 131 730 sur 137 854 dans une vraie base de 6 124 passages. La 1.5.9 n'en laisse aucune (0 après cinq réingestions du corpus d'essai, 24 décembre 2026). Ouvrir l'ancien dossier en 1.5.9 marcherait, mais garderait les lignes mortes : d'où le dossier neuf.
 
 ## Variables consommées
 
@@ -38,7 +44,7 @@ Aucune. `docling-service` ne déclare pas de `depends_on` vers `chromadb`.
 
 ## Sonde de santé
 
-Aucune dans `docker-compose.yml` : le service n'affiche que `running`.
+`GET /api/v2/heartbeat`, ouverte par bash : l'image n'a ni `curl`, ni `wget`, ni Python. Le service doit afficher `healthy`.
 
 ## Diagnostic
 
@@ -46,7 +52,7 @@ Les images de la pile n'embarquent pas `curl` (`Dockerfile.docling`, `Dockerfile
 
 ```bash
 docker compose exec -T docling-service python -c \
-  "import urllib.request; print(urllib.request.urlopen('http://chromadb:8000/api/v1/heartbeat', timeout=10).read().decode())"
+  "import urllib.request; print(urllib.request.urlopen('http://chromadb:8000/api/v2/heartbeat', timeout=10).read().decode())"
 ```
 
 Compter les chunks : `python -m src.verify_data` ; état de l'index : `python -m src.index_report`. Forme de lancement et valeurs attendues : [livraison.md §4](../livraison.md#4-vérifier).
@@ -56,3 +62,94 @@ Journaux :
 ```bash
 docker compose logs chromadb --tail 50
 ```
+
+## Passer de la 0.6.3 à la 1.5.9
+
+À faire une fois, sur une pile qui tournait en 0.6.3. Sur une installation neuve, rien à faire.
+
+### Réingérer ou recopier ?
+
+| | Réingérer (conseillé) | Recopier |
+|---|---|---|
+| Ce que c'est | relire tous les documents | copier passages et vecteurs, sans recalcul |
+| Durée | celle d'une ingestion complète | 16 s pour 6 124 passages |
+| Résultat | index à jour : chemin des titres vectorisé, métadonnées actuelles | index identique à l'ancien, défauts compris |
+
+**Réingérer.** Depuis le 24 décembre 2026, le vecteur d'un passage contient le chemin de ses titres : tout l'index est à refaire de toute façon ([livraison.md §7.1](../livraison.md#71-ce-que-les-corrections-du-24-décembre-2026-demandent)). La recopie ne sert qu'à interroger l'ancien index en attendant. Une base écrite avant septembre 2026 porte en plus `minio_url` au lieu de `media_url` et `object_key` : recopiée, `verify_contract` la refuse.
+
+### 1. Préparer les réglages
+
+- `.env` : il doit contenir toutes les variables de `.env.example`, dont `S3_ENDPOINT`, `S3_BUCKET` et les quatre `SEAWEEDFS_*`. Un `.env` antérieur au 25 septembre 2026 n'a que des `MINIO_*`.
+- `docker-compose.override.yml`, s'il existe : retirer le bloc `minio` (ce service n'existe plus et Compose refuse de démarrer) et le bloc `chromadb` (il publiait la base sur tout le réseau).
+
+```bash
+docker compose config -q      # ne doit rien afficher
+```
+
+### 2. Arrêter et sauvegarder
+
+```bash
+docker compose down
+sudo cp -a Datas/database Datas/database-avant-chroma-1.x
+git rev-parse HEAD            # noter ce numéro : c'est le code du retour arrière
+```
+
+### 3. Mettre à jour et démarrer
+
+```bash
+git pull
+docker compose up -d --build
+docker compose ps             # chromadb, seaweedfs et docling-service : healthy
+docker compose logs docling-service | grep "index vectoriel est VIDE"
+```
+
+Le message « L'index vectoriel est VIDE, mais l'ancienne base… » est normal : la nouvelle base est neuve.
+
+### 4. Réingérer
+
+```bash
+docker compose run --rm --no-deps -T -e PYTHONPATH=/app -w /app \
+  docling-service python -m src.wipe_stores
+docker compose restart docling-service
+for capteur in pdfs_sensor livres_html_sensor markdown_sensor; do
+  docker compose exec -T -w /opt/dagster/app -e PYTHONPATH=/opt/dagster/app \
+    dagster-webserver dagster sensor cursor "$capteur" \
+    --set "reingerer:chroma-1.5.9" -w src/workspace.yaml
+done
+```
+
+`wipe_stores` vide aussi le graphe et les images : la réingestion les refait. Il ne touche ni l'ancien dossier, ni la sauvegarde. Suivre les runs sur <http://localhost:3002>.
+
+### 4 bis. Ou recopier
+
+À la place de l'étape 4, et avant toute ingestion :
+
+```bash
+docker compose run --rm --no-deps -T -e PYTHONPATH=/app -w /app \
+  docling-service python -m src.reprendre_ancienne_base
+```
+
+La commande lit une copie temporaire de l'ancien dossier, ne supprime rien, relit tout et finit par « Recopie exacte. ». Interrompue, elle se relance. Elle refuse une base déjà remplie. Le graphe n'est pas concerné : il garde ses données.
+
+### 5. Vérifier
+
+```bash
+docker compose run --rm --no-deps -T -e PYTHONPATH=/app -w /app \
+  docling-service python -m src.verify_data
+docker compose run --rm --no-deps -T -e PYTHONPATH=/app -w /app \
+  docling-service python -m src.verify_contract
+```
+
+`rag-agent-chat` n'a rien à changer : son client est déjà en 1.5.9. Le redémarrer après une bascule (`docker compose restart agent-api` dans son dossier).
+
+### Revenir en arrière
+
+```bash
+docker compose down
+sudo mv Datas/database Datas/database-chroma-1.x
+sudo cp -a Datas/database-avant-chroma-1.x Datas/database
+git switch --detach <numéro noté à l'étape 2>
+docker compose up -d --build
+```
+
+Les quatre bases reviennent ensemble à leur état d'avant. Une fois la nouvelle pile validée, `Datas/database-avant-chroma-1.x` et `Datas/database/chromadb` peuvent être supprimés à la main ; supprimer le second fait aussi taire l'avertissement si l'index redevient vide.

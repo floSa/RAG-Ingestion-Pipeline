@@ -145,7 +145,7 @@ docker compose up -d --build
 docker compose ps
 ```
 
-`seaweedfs` et `docling-service` ont une sonde de santé et doivent afficher
+`chromadb`, `seaweedfs` et `docling-service` ont une sonde de santé et doivent afficher
 `healthy`. `docling-service` a un `start_period` de **600 s** : il charge son
 modèle. Les autres services n'affichent que `running`.
 
