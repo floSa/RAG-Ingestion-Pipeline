@@ -15,6 +15,7 @@ serveur en face (SeaweedFS aujourd'hui), que seul ``S3_ENDPOINT`` designe.
 
 from __future__ import annotations
 
+import hashlib
 import io
 import logging
 import re
@@ -218,7 +219,8 @@ def upload_file(source: Path, doc_key: str, index: int) -> str | None:
 
     Args:
         source: Chemin du fichier image sur le disque.
-        doc_key: Prefixe identifiant le document dans le bucket.
+        doc_key: Cle du document (``identity.key``), et non son seul nom : deux
+            notes homonymes de dossiers differents ecraseraient leurs images.
         index: Rang de l'image dans le document.
 
     Returns:
@@ -231,7 +233,12 @@ def upload_file(source: Path, doc_key: str, index: int) -> str | None:
         return None
 
     extension = source.suffix.lower()
-    object_name = f"images/md/{sanitize_key(doc_key)}/{index:04d}_{sanitize_key(source.name)}"
+    prefixe = sanitize_key(doc_key)
+    if prefixe != doc_key:
+        # « Été » et « Ère » donnent le meme prefixe une fois nettoyes : une
+        # empreinte courte les separe.
+        prefixe += f"_{hashlib.sha256(doc_key.encode()).hexdigest()[:8]}"
+    object_name = f"images/md/{prefixe}/{index:04d}_{sanitize_key(source.name)}"
     try:
         get_client().put_object(
             get_settings().s3_bucket,

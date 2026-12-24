@@ -766,3 +766,36 @@ class TestLaCompositionEstGardee:
             "devant un desaccord, aucune URL ne doit etre posee : une URL fausse "
             "servirait l'illustration d'un autre passage"
         )
+
+
+class TestDeuxNotesHomonymesGardentChacuneSesImages:
+    """La cle d'image ne portait que le nom de la note : `mds/A/Introduction` et
+    `mds/B/Introduction` ecrivaient le meme objet, et la premiere note affichait
+    l'image de la seconde."""
+
+    @pytest.mark.parametrize(
+        ("une", "autre"),
+        [("mds/A/Introduction", "mds/B/Introduction"), ("mds/Été", "mds/Ère")],
+    )
+    def test_les_cles_different(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, une: str, autre: str
+    ) -> None:
+        objets: dict[str, bytes] = {}
+
+        class Client:
+            def put_object(self, bucket: str, cle: str, flux: Any, **_: Any) -> None:
+                objets[cle] = flux.read()
+
+        monkeypatch.setattr(images, "get_client", lambda: Client())
+        adresses: dict[str, str] = {}
+        for cle in (une, autre):
+            note = tmp_path / f"{cle}.md"
+            dossier = note.parent / f"images-{note.stem}"
+            dossier.mkdir(parents=True)
+            (dossier / "image.png").write_bytes(cle.encode())
+            note.write_text(f"Texte.\n\n![Schema](images-{note.stem}/image.png)\n", "utf-8")
+            with extraction._prepared_source(note, "md", cle) as (_, urls):
+                adresses[cle] = urls[next(iter(urls))]
+
+        for cle in (une, autre):
+            assert objets[images.object_key(adresses[cle])] == cle.encode()

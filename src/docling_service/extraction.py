@@ -283,7 +283,9 @@ def _upload_markdown_images(
 
 
 @contextmanager
-def _prepared_source(path: Path, type_file: str) -> Iterator[tuple[Path, dict[int, str]]]:
+def _prepared_source(
+    path: Path, type_file: str, doc_key: str
+) -> Iterator[tuple[Path, dict[int, str]]]:
     """Fournit le fichier a convertir, prepare si besoin, et ses images.
 
     Deux traitements pour le Markdown, dans cet ordre :
@@ -305,7 +307,7 @@ def _prepared_source(path: Path, type_file: str) -> Iterator[tuple[Path, dict[in
     original = path.read_text(encoding="utf-8", errors="replace")
     balise, references = extract_image_references(original)
     prepared = normalize_markdown(balise)
-    urls = _upload_markdown_images(references, path.parent, path.stem)
+    urls = _upload_markdown_images(references, path.parent, doc_key)
 
     if prepared == original:
         yield path, urls
@@ -442,7 +444,7 @@ def _extract_flat(
     logger.info("[%s] conversion %s...", stem, type_file)
     report(pages_total=1, pages_done=0, elements=0, chunks=0)
 
-    with _prepared_source(path, type_file) as (source_path, image_urls):
+    with _prepared_source(path, type_file, identity.key) as (source_path, image_urls):
         # Le chemin reellement converti : pour le HTML c'est le fichier nettoye,
         # celui dont `cleaning.py` a reecrit les `img src`. Le lire est la seule
         # facon de recuperer les URL, Docling ne les rendant nulle part.
