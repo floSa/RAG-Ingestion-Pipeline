@@ -792,14 +792,22 @@ sans valeur recopiée ([§6.2](#62-ladresse-du-stockage-na-aucune-valeur-par-dé
 ### 7.1 Ce que les corrections du 24 décembre 2026 demandent
 
 **Aucun `element_id` ne change.** Une mise à jour du code ne relance aucune
-ingestion. Trois cas demandent une réingestion, par le marqueur du
-[§3.2](#32-réingérer--le-marqueur-sur-le-curseur) :
+ingestion. Mais **tout l'index est à réingérer une fois**, par le marqueur du
+[§3.2](#32-réingérer--le-marqueur-sur-le-curseur), sur chaque capteur :
 
 | Documents concernés | Pourquoi | Effet de la réingestion |
 |---|---|---|
-| **toutes les notes Markdown avec images** | leur clé d'image contient maintenant le chemin de la note ; deux notes homonymes déjà ingérées partagent la même image | nouvelles clés sous `images/md/mds/…` ; les anciens objets restent dans le bucket, inutilisés |
+| **tous** | le vecteur contient maintenant le chemin complet des titres, et non le dernier titre seul ; la métadonnée `section_path` est nouvelle | les passages sont retrouvés par le nom de leur chapitre |
+| **toutes les notes Markdown avec images** | la balise interne `⟦IMG:0000⟧` figurait dans le texte des passages et des citations ; leur clé d'image contient maintenant le chemin de la note ; deux notes homonymes déjà ingérées partagent la même image | nouvelles clés sous `images/md/mds/…` ; les anciens objets restent dans le bucket, inutilisés |
 | **les PDF dont le nom contient `#` ou `?`** | leur `object_key` était coupée, donc l'image introuvable | la clé publiée devient juste ; l'objet garde son nom |
 | **les documents modifiés puis réingérés avant cette date** | leurs paragraphes peuvent avoir deux parents ; `verify_contract` les compte | un seul parent |
+
+**Tant que ce n'est pas fait, l'index mélange deux générations.** Rien ne casse,
+mais les anciens passages sont moins bien trouvés que les nouveaux. Cela se
+voit : `verify_contract` sort en erreur et les compte (« passages sans chemin de
+titres »), et le service d'extraction l'écrit dans son journal à la première
+écriture. L'ordre avec l'agent est libre : un agent ancien ignore
+`section_path`, un agent récent se replie sur `section_title`.
 
 Le corpus versionné ne contient ni note Markdown, ni PDF au nom à `#` ou `?`.
 

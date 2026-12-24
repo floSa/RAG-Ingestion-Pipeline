@@ -18,13 +18,13 @@ La collection utilisée est **`rag_documents`**.
 
 Les fragments isolés : `HybridChunker` fusionne par défaut les éléments voisins de même métadonnée (`merge_peers`). Ensuite, dans `vectors.build_chunks`, un chunk est **écarté** s'il n'a aucun caractère alphanumérique ou s'il est plus court que `MIN_CHUNK_CHARS` (24 caractères par défaut, `settings.min_chunk_chars`), **et seulement s'il est le seul chunk de son élément**. Une fenêtre du *milieu* d'un texte continu est conservée même courte : sinon, l'agent qui concatène les chunks d'un élément obtiendrait un texte troué (registre §4.28.a).
 
-Le vecteur est par ailleurs calculé sur le texte **précédé du titre de sa section**, alors que le document stocké reste le texte brut. Le passage s'affiche donc tel quel côté agent, mais le vecteur porte son contexte.
+Le vecteur est par ailleurs calculé sur le texte **précédé du chemin de ses titres** (« Chapitre 3. La tomate > Recolte »), alors que le document stocké reste le texte brut. Le passage s'affiche donc tel quel côté agent, mais le vecteur porte son contexte.
 
-**Métadonnées** : 19 clés, définies par `ChunkMetadata` dans `src/pipeline/schemas.py`, qui est le contrat de référence avec `rag-agent-chat`. Leur rôle clé par clé est dans [llm_integration_plan.md §4.1](llm_integration_plan.md#41-chromadb--collection-rag_documents) ; elles se rangent en cinq familles :
+**Métadonnées** : 20 clés, définies par `ChunkMetadata` dans `src/pipeline/schemas.py`, qui est le contrat de référence avec `rag-agent-chat`. Leur rôle clé par clé est dans [llm_integration_plan.md §4.1](llm_integration_plan.md#41-chromadb--collection-rag_documents) ; elles se rangent en cinq familles :
 
 - **pivot vers le graphe** : `element_id` et `graph_node_id`, de même valeur, toujours le hash de l'élément et jamais l'id suffixé du chunk ;
 - **provenance** : `filename` (le chapitre), `collection` (l'ouvrage), `source_path` (identité du document), `language` ;
-- **position** : `label`, `page_no`, `page_no_end`, `reference_id`, `depth`, `section_title`, `page_position`, `ref_position` ;
+- **position** : `label`, `page_no`, `page_no_end`, `reference_id`, `depth`, `section_title`, `section_path`, `page_position`, `ref_position` ;
 - **découpage** : `chunk_index`, `chunk_count`, `block_size` ;
 - **média** : `media_url` (adresse interne et authentifiée, que l'agent ne passe jamais à un navigateur) et `object_key` (la clé nue du même objet).
 

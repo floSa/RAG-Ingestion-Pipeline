@@ -159,6 +159,10 @@ class ChunkMetadata(BaseModel):
     # n'est pas plafonne).
     depth: int = 0
     section_title: str = ""
+    # Titres au-dessus du chunk, du plus haut a ``section_title`` inclus :
+    # « Chapitre 3. La tomate > Recolte ». C'est ce que le vecteur contient en
+    # plus du texte, et ce que l'agent doit donner a son reclasseur.
+    section_path: str = ""
     page_position: int = 0
     ref_position: int = 0
     chunk_index: int = 0

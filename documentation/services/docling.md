@@ -218,7 +218,7 @@ variables partagées avec le reste de la pile est détaillé dans
 | `PDF_BATCH_PAGES` | 5 | pages converties par passe |
 | `IMAGE_CROP_ZOOM` | 2.0 | facteur d'agrandissement des crops PDF |
 | `MIN_CHUNK_CHARS` | 24 | plancher d'indexation d'un chunk autonome (caractères) |
-| `EMBED_SECTION_CONTEXT` | `true` | titre de section préposé au texte encodé |
+| `EMBED_SECTION_CONTEXT` | `true` | chemin des titres préposé au texte encodé |
 | `EMBEDDING_BATCH_SIZE` | 32 | textes encodés par appel au modèle |
 | `CHROMA_UPSERT_BATCH` | 500 | chunks par upsert ChromaDB |
 | `GRAPH_TEXT_MAX_CHARS` | 2000 | aperçu du texte stocké dans le graphe |

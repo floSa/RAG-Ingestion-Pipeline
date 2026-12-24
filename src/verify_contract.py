@@ -16,6 +16,7 @@ Controles, tous sur la totalite de l'index (aucun echantillon) :
 - un index vide est une anomalie ;
 - forme de ``element_id``, egalite ``element_id == graph_node_id``, cles de
   metadonnees attendues ;
+- aucun passage d'avant la vectorisation du chemin des titres ;
 - ``source_path`` renseigne (exigence 3) ;
 - bornes de ``chunk_index`` / ``chunk_count``, et jeux de chunks complets par
   element (:func:`jeux_de_chunks_incomplets`) ;
@@ -345,6 +346,7 @@ def main() -> None:
     """Execute les verifications et sort en erreur si l'une echoue."""
     import chromadb
 
+    from src.docling_service.chunking import sans_chemin_de_titres
     from src.docling_service.embedding import index_model_gap
     from src.docling_service.settings import get_settings
     from src.docling_service.vectors import COLLECTION_NAME
@@ -393,6 +395,15 @@ def main() -> None:
     print(f"cles de metadonnees manquantes : {manquantes or 'aucune'}")
     if manquantes:
         anomalies.append(f"metadonnees manquantes : {manquantes}")
+
+    anciens = sans_chemin_de_titres(metadatas)
+    print(f"passages sans chemin de titres : {anciens}")
+    if anciens:
+        anomalies.append(
+            f"{anciens} passages sur {len(metadatas)} ont ete ecrits avant que le chemin des "
+            "titres soit vectorise : ils sont moins bien trouves que les autres. Reingerer "
+            "tous les documents (documentation/livraison.md, 7.1)"
+        )
 
     print(f"ids de chunk suffixes en #n    : {sum(1 for i in chunk_ids if '#' in i)}")
 

@@ -93,6 +93,23 @@ class TestUneCollectionVierge:
         assert collection.modifications == [{"embedding_model": CONTRACT_MODEL}]
 
 
+class TestUnIndexAncienSeVoit:
+    """Un index ecrit avant le chemin des titres ne se melange pas en silence."""
+
+    @pytest.mark.parametrize(
+        ("metadatas", "avertissements"),
+        [([{"section_title": "T"}, {"section_path": "A > T"}], 1), ([{"section_path": ""}], 0)],
+    )
+    def test_l_ecriture_avertit(self, caplog, metadatas, avertissements):
+        from src.docling_service import vectors as module
+
+        collection = type("C", (), {"get": lambda s, include: {"metadatas": metadatas}})()
+        with caplog.at_level("WARNING"):
+            module._signaler_les_anciens_passages(collection)
+
+        assert len(caplog.records) == avertissements
+
+
 class TestUneCollectionDejaTracee:
     def test_the_same_model_writes_nothing(self):
         collection = _Collection({"embedding_model": CONTRACT_MODEL})

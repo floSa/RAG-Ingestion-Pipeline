@@ -19,6 +19,7 @@ La carte graphique n'est pas utilisée.
 essai/essai.sh monter       # construit, démarre, ingère
 essai/essai.sh controler    # verify_data puis verify_contract
 essai/essai.sh reingerer    # redemande tous les documents
+essai/essai.sh mesurer      # rang du bon passage sur trente questions
 essai/essai.sh demonter     # supprime les conteneurs et les volumes de l'essai
 ```
 
@@ -44,6 +45,10 @@ Résultats du 24 décembre 2026 après `monter` : 4 documents, 153 éléments,
 | supprimer une note, puis `essai/essai.sh outil src.oublier_document` | elle est listée ; avec son chemin en argument, elle est retirée |
 | `docker stop essai-rag-chromadb` pendant un PDF, puis `docker start` | le run attend deux minutes, reprend et réussit |
 | `docker stop essai-rag-seaweedfs` pendant une note | run vert avec avertissement et `images_failed` |
+
+`mesurer` ne juge que la recherche vectorielle. Au 24 décembre 2026 : le bon
+passage est premier 15 fois sur 30 (8 fois avant que le chemin des titres soit
+vectorisé), dont 5 sur 10 quand seul le chapitre nomme le sujet (0 avant).
 
 Pour revenir aux documents d'origine : supprimer `essai/Datas`, puis
 `demonter` et `monter`.

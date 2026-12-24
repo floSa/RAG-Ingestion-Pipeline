@@ -50,7 +50,7 @@ def mesurer_la_fenetre(
 ) -> FenetreMesuree:
     """Compte les chunks que le modele tronque, sur le texte qu'il recoit.
 
-    Le texte mesure est le texte encode, prefixe du titre de section quand
+    Le texte mesure est le texte encode, prefixe du chemin des titres quand
     ``embed_section_context`` est vrai, et non le texte stocke : ce dernier
     sous-estime le nombre de chunks tronques (chiffres a
     :func:`~src.docling_service.vectors.get_chunker`).
@@ -60,7 +60,7 @@ def mesurer_la_fenetre(
 
     Args:
         documents: Textes stockes, lus dans ChromaDB.
-        metadatas: Metadonnees alignees, dont ``section_title``.
+        metadatas: Metadonnees alignees, dont ``section_path``.
         tokeniser: Rend le nombre de tokens d'un texte. Injecte pour que la
             mesure se verifie sans charger le modele.
         limite: Fenetre du modele, en tokens.

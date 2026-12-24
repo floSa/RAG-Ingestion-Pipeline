@@ -22,16 +22,18 @@ sentence-transformers ni ChromaDB.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
 
-def contextualize(text: str, section_title: str) -> str:
-    """Prepose le titre de sa section au texte destine au modele d'embedding.
+def contextualize(text: str, section_path: str) -> str:
+    """Prepose le chemin de ses titres au texte destine au modele d'embedding.
 
     Un passage isole de son titre perd une part de son sens : « la moyenne est
     sensible aux valeurs extremes » ne dit pas de quoi elle est la moyenne. Le
-    titre de section restitue ce contexte au vecteur, sans cout de calcul.
+    titre de section restitue ce contexte au vecteur, sans cout de calcul. Le
+    chemin entier, et non le dernier titre : sous « La tomate > Recolte »,
+    « Recolte » ne dit pas de quoi.
     C'est la technique ``contextualize()`` de Docling, et le principe du
     *contextual retrieval*.
 
@@ -40,18 +42,27 @@ def contextualize(text: str, section_title: str) -> str:
 
     Args:
         text: Texte du chunk.
-        section_title: Titre de la section a laquelle il appartient.
+        section_path: Titres au-dessus du chunk, ``ChunkMetadata.section_path``.
 
     Returns:
         Le texte prefixe, ou le texte inchange si le titre est vide ou deja
-        present en tete (cas du chunk qui *est* le titre).
+        present en tete (cas du chunk qui *est* le titre) : seuls les titres
+        au-dessus sont alors ajoutes.
     """
-    title = section_title.strip()
-    if not title:
-        return text
-    if text.lstrip().lower().startswith(title.lower()):
-        return text
-    return f"{title}\n\n{text}"
+    path = section_path.strip()
+    parents, _, title = path.rpartition(" > ")
+    if title and text.lstrip().lower().startswith(title.lower()):
+        path = parents
+    return f"{path}\n\n{text}" if path else text
+
+
+def sans_chemin_de_titres(metadatas: Iterable[Mapping[str, Any]]) -> int:
+    """Compte les chunks ecrits avant que le chemin des titres soit vectorise.
+
+    La cle absente, et non vide : un chunk recent sans titre au-dessus la porte
+    vide. Melanges aux recents, ces chunks sont moins bien trouves, sans erreur.
+    """
+    return sum("section_path" not in meta for meta in metadatas)
 
 
 def embedding_inputs(
@@ -70,7 +81,9 @@ def embedding_inputs(
 
     Args:
         texts: Textes stockes, dans l'ordre.
-        metadatas: Metadonnees alignees sur ``texts``, dont ``section_title``.
+        metadatas: Metadonnees alignees sur ``texts``, dont ``section_path``. Un
+            chunk ecrit avant cette cle a ete encode avec ``section_title``
+            seul, qui sert donc de repli.
         embed_section_context: Reglage ``settings.embed_section_context``. A
             faux, aucun prefixe n'est ajoute — et l'instrument doit dire vrai
             dans les deux positions.
@@ -91,7 +104,7 @@ def embedding_inputs(
     if not embed_section_context:
         return list(texts)
     return [
-        contextualize(text, str(meta.get("section_title") or ""))
+        contextualize(text, str(meta.get("section_path") or meta.get("section_title") or ""))
         for text, meta in zip(texts, metadatas, strict=True)
     ]
 

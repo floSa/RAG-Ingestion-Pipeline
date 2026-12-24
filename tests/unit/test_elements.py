@@ -233,6 +233,23 @@ class TestDocumentAccumulator:
         body = acc.add_item(FakeItem(text="corps"))
         assert body["section_title"] == "Seconde"
 
+    def test_le_chemin_des_titres_est_porte_par_les_elements(self):
+        """« Recolte » ne dit pas de quoi : le chapitre doit etre dans le chemin."""
+        acc = DocumentAccumulator(document_identity("mds/doc.md"))
+        assert acc.add_item(FakeItem(text="avant"))["section_path"] == ""
+
+        def titre(texte, rang, page):
+            item = FakeItem(label="section_header", text=texte, page_no=page)
+            return acc.add_item(item, heading_rank=rang)["section_path"]
+
+        assert titre("La  tomate", 0, 1) == "La tomate"
+        assert titre("Semis", 1, 1) == "La tomate > Semis"
+        # Le chapitre a pu commencer dans un lot de pages precedent.
+        assert titre("Recolte", 1, 9) == "La tomate > Recolte"
+        corps = acc.add_item(FakeItem(text="36 kilos", page_no=10))
+        assert (corps["section_path"], corps["section_title"]) == ("La tomate > Recolte", "Recolte")
+        assert titre("La courge", 0, 11) == "La courge"
+
     def test_sans_titre_avant_le_premier_en_tete(self):
         acc = DocumentAccumulator(document_identity("mds/doc.md"))
         assert acc.add_item(FakeItem(text="avant tout titre"))["section_title"] == ""

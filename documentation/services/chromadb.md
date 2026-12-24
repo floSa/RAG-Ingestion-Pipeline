@@ -2,7 +2,7 @@
 
 ## Rôle
 
-Base vectorielle qui stocke les chunks des documents et leurs embeddings, pour la recherche sémantique. Modèle de données, modèle d'embedding et découpage : [base_vectorielle.md](../base_vectorielle.md). Contrat avec l'agent (identifiants, 19 clés de métadonnées définies par `ChunkMetadata` dans `src/pipeline/schemas.py`) : [llm_integration_plan.md §4.1](../llm_integration_plan.md#41-chromadb--collection-rag_documents).
+Base vectorielle qui stocke les chunks des documents et leurs embeddings, pour la recherche sémantique. Modèle de données, modèle d'embedding et découpage : [base_vectorielle.md](../base_vectorielle.md). Contrat avec l'agent (identifiants, 20 clés de métadonnées définies par `ChunkMetadata` dans `src/pipeline/schemas.py`) : [llm_integration_plan.md §4.1](../llm_integration_plan.md#41-chromadb--collection-rag_documents).
 
 Écrite par `docling-service` seul (`src/docling_service/vectors.py`) ; le pipeline Dagster n'y touche pas. Lue par `rag-agent-chat` (autre dépôt) et par les instruments `verify_data`, `verify_contract`, `index_report` ; `wipe_stores` supprime la collection.
 

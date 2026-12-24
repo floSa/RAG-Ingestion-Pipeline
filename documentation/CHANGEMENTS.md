@@ -258,8 +258,10 @@ un changement de contrat, à mener des deux côtés.
 
 ## 9. Corrections de fiabilité du 24 décembre 2026
 
-Rien à changer côté agent, et aucun `element_id` ne change. Les documents à
-réingérer sont listés au
+Aucun `element_id` ne change. **Tout l'index est à réingérer une fois**, et
+l'agent doit donner `section_path` à son reclasseur et à sa recherche par mots
+([llm_integration_plan.md §4.1](llm_integration_plan.md#41-chromadb--collection-rag_documents)).
+Le détail est au
 [§7.1 de `livraison.md`](livraison.md#71-ce-que-les-corrections-du-24-décembre-2026-demandent).
 
 | Avant | Maintenant |
@@ -273,6 +275,9 @@ réingérer sont listés au
 | un document devenu la copie d'un autre gardait son ancien texte | l'ancien texte est retiré |
 | une note vidée donnait un run vert | le run est rouge |
 | `.PDF`, `.htm` et `.markdown` étaient ignorés | ils sont ingérés |
+| un document oublié puis remis avec la même date n'était jamais réingéré | il l'est au tick suivant |
+| la balise interne `⟦IMG:0000⟧` sortait dans les citations | elle est retirée du passage et du vecteur |
+| le vecteur ne portait que le dernier titre (« Recolte »), jamais le chapitre (« La tomate ») | il porte tout le chemin, publié dans `section_path` |
 | des images refusées par le stockage ne se voyaient pas | avertissement et `images_failed` dans le run |
 | les images Docker construites aujourd'hui ne démarraient plus (SQLAlchemy 2.1) ou changeaient de torch | versions épinglées |
 

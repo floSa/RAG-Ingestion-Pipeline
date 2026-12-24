@@ -383,20 +383,33 @@ et [§4.6](livraison.md#46-index_report--lindex-vectoriel).
 **Limite connue.** Une part des chunks dépasse la fenêtre du modèle
 d'embedding et est tronquée par le modèle ; le texte stocké reste intégral.
 `index_report` donne ce chiffre en tokenisant le texte tel que le modèle le
-reçoit (préfixe du titre de section compris, via `chunking.embedding_inputs`).
+reçoit (préfixe du chemin des titres compris, via `chunking.embedding_inputs`).
 Avant préfixe, les chunks qui dépassent sont des tables (registre §3.4).
 
 #### Contextualisation des vecteurs
 
 Un passage isolé de son titre perd une part de son sens : « la moyenne est
-sensible aux valeurs extrêmes » ne dit pas de quoi elle est la moyenne. Le titre
-de la section courante est donc préposé au texte **envoyé au modèle
-d'embedding**, sans coût de calcul (`chunking.contextualize`, sur le principe
-du `contextualize()` de Docling et du *contextual retrieval*).
+sensible aux valeurs extrêmes » ne dit pas de quoi elle est la moyenne. Le
+chemin de ses titres (« Chapitre 3. La tomate > Recolte ») est donc préposé au
+texte **envoyé au modèle d'embedding**, sans coût de calcul
+(`chunking.contextualize`, sur le principe du `contextualize()` de Docling et du
+*contextual retrieval*). Le dernier titre seul ne suffisait pas : sous
+« Recolte », rien ne disait de quel légume il s'agissait.
+
+Mesuré le 24 décembre 2026. Le gain n'apparaît que si l'agent donne aussi ce
+chemin à son reclasseur :
+
+| Bon passage en tête | Avant | Vecteur seul | Vecteur et agent |
+|---|---|---|---|
+| 13 questions d'essai posées 3 fois à l'agent (réponses justes) | 36 / 39 | 36 / 39 | 39 / 39 |
+| 150 questions sur 9 807 passages de vrais livres, après reclassement | 124 | 124 | 120 (dans les 3 premiers : 133 partout) |
+
+Le prix : le chemin allonge le texte encodé. Sur ces livres, 9,0 % des passages
+dépassent la fenêtre du modèle au lieu de 2,3 %, de quelques tokens chacun.
 
 Le texte **stocké** reste le texte brut : côté agent, l'utilisateur voit le
-passage tel qu'il figure dans le document. Le titre part aussi en métadonnée
-`section_title`. Réglable par `EMBED_SECTION_CONTEXT`.
+passage tel qu'il figure dans le document. Les titres partent aussi en
+métadonnées, `section_title` et `section_path`. Réglable par `EMBED_SECTION_CONTEXT`.
 
 ## Format d'un élément
 

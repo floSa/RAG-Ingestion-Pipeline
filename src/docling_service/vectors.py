@@ -65,7 +65,27 @@ def get_collection() -> Any:
             client = chromadb.HttpClient(host=settings.chroma_host, port=settings.chroma_port)
             _collection = client.get_or_create_collection(name=COLLECTION_NAME)
             _inscrire_le_modele(_collection, settings.embedding_model_name)
+            _signaler_les_anciens_passages(_collection)
         return _collection
+
+
+def _signaler_les_anciens_passages(collection: Any) -> None:
+    """Avertit, une fois par demarrage, qu'un index melange deux generations.
+
+    Un avertissement et non un refus, contrairement au modele : les vecteurs
+    restent comparables, et refuser bloquerait la reingestion elle-meme, qui
+    remplace les documents un par un. ``verify_contract``, lui, sort en erreur.
+    """
+    metadatas = collection.get(include=["metadatas"])["metadatas"] or []
+    anciens = chunking.sans_chemin_de_titres(metadatas)
+    if anciens:
+        logger.warning(
+            "ChromaDB: %d passages sur %d ont ete ecrits sans le chemin de leurs titres et "
+            "seront moins bien trouves que les nouveaux. Reingerer tous les documents "
+            "(documentation/livraison.md, 7.1).",
+            anciens,
+            len(metadatas),
+        )
 
 
 def _inscrire_le_modele(collection: Any, modele: str) -> None:
@@ -247,6 +267,7 @@ def build_chunks(
                 reference_id=str(element.get("reference_id") or "DOC"),
                 depth=int(element.get("depth") or 0),
                 section_title=str(element.get("section_title") or ""),
+                section_path=str(element.get("section_path") or ""),
                 page_position=int(element.get("page_position") or 0),
                 ref_position=int(element.get("ref_position") or 0),
                 chunk_index=ancre.index,

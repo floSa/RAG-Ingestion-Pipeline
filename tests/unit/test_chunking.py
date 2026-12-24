@@ -9,6 +9,7 @@ from src.docling_service.chunking import (
     contextualize,
     embedding_inputs,
     has_content,
+    sans_chemin_de_titres,
 )
 
 
@@ -102,6 +103,16 @@ class TestEmbeddingInputs:
 
     def test_a_chunk_that_already_opens_on_its_title_is_left_alone(self):
         assert embedding_inputs(self.TEXTES, self.METAS, True)[1] == self.TEXTES[1]
+
+    def test_the_whole_heading_path_is_prefixed(self):
+        metas = [{"section_title": "Recolte", "section_path": "La tomate > Recolte"}] * 2
+        assert embedding_inputs(["36 kilos", "Recolte de juin"], metas, True) == [
+            "La tomate > Recolte\n\n36 kilos",
+            "La tomate\n\nRecolte de juin",
+        ]
+
+    def test_only_chunks_written_before_the_path_are_counted(self):
+        assert sans_chemin_de_titres([{"section_title": "T"}, {"section_path": ""}]) == 1
 
     def test_a_missing_section_title_leaves_the_text_untouched(self):
         assert embedding_inputs(["texte"], [{}], True) == ["texte"]

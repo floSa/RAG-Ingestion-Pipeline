@@ -358,6 +358,8 @@ class DocumentAccumulator:
         # retrouvent freres sous le document.
         self._headings = HeadingStack()
         self._depths: dict[str, int] = {}
+        # Chemin des titres menant a chaque titre, lui compris.
+        self._paths: dict[str, str] = {}
 
     @property
     def count(self) -> int:
@@ -407,10 +409,14 @@ class DocumentAccumulator:
             self._current_section_title = text
             reference_id = placement.parent_id or ROOT_REFERENCE
             depth = placement.depth
+            parent_path = self._paths.get(placement.parent_id or "", "")
+            section_path = " > ".join(filter(None, (parent_path, " ".join(text.split()))))
+            self._paths[element_id] = section_path
         else:
             current = self._headings.current_id
             reference_id = current or ROOT_REFERENCE
             depth = self._depths.get(current, -1) + 1 if current else 0
+            section_path = self._paths.get(current or "", "")
 
         ref_position = self._reference_counters.get(reference_id, 0)
         self._reference_counters[reference_id] = ref_position + 1
@@ -433,6 +439,8 @@ class DocumentAccumulator:
             "reference_id": reference_id,
             "depth": depth,
             "section_title": self._current_section_title,
+            # Va a l'index vectoriel seul : le graphe porte deja l'arbre.
+            "section_path": section_path,
             "page_position": position_in_page,
             "ref_position": ref_position,
         }

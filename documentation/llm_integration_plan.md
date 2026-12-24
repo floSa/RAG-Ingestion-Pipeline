@@ -273,6 +273,7 @@ de référence des métadonnées est `ChunkMetadata` (`src/pipeline/schemas.py`)
 | metadata.reference_id  | string | Section parente, ou `DOC` |
 | metadata.depth         | int    | Profondeur dans la hiérarchie. **Deux échelles s'y croisent** : sur un titre elle compte les titres au-dessus (0 pour un titre rattaché au document) ; sur tout autre élément elle vaut celle de son titre + 1 (0 s'il est rattaché directement au document). C'est `label` qui dit laquelle. Aucun plafond. Définition de référence : `ChunkMetadata.depth` |
 | metadata.section_title | string | Titre de la section, pour l'affichage des citations |
+| metadata.section_path  | string | Titres au-dessus du chunk, du chapitre à la section, séparés par ` > `. **À donner au reclasseur et à la recherche par mots**, devant le texte. Absent d'un passage ingéré avant le 24 décembre 2026 : se replier sur `section_title` |
 | metadata.page_position | int    | Rang de l'élément dans sa page |
 | metadata.ref_position  | int    | Rang de l'élément sous son parent |
 | metadata.chunk_index / chunk_count | int | Position du chunk parmi ceux de son élément, et leur nombre |
@@ -316,10 +317,12 @@ Les éléments écartés de l'index restent présents dans NebulaGraph.
 - tous les éléments écartés de l'index vectoriel **restent dans NebulaGraph**.
   Le graphe est la source de vérité de la structure, l'index vectoriel celle de
   la recherche ;
-- le vecteur est calculé sur le texte **précédé du titre de sa section**
+- le vecteur est calculé sur le texte **précédé du chemin de ses titres**
   (`chunking.embedding_inputs`, réglage `embed_section_context`), alors que
   `document` contient le texte brut. L'agent affiche donc le passage tel quel,
-  sans préfixe parasite.
+  sans préfixe parasite. **Le reclasseur et la recherche par mots ne voient
+  donc pas les titres** si l'agent ne les ajoute pas lui-même, dans la même
+  forme : `{section_path}`, une ligne vide, `{document}`.
 
 **Citer une source complète.** `filename` seul ne suffit pas : un livre découpé
 en chapitres donne des noms qui se répètent d'un ouvrage à l'autre (« Preface »,
