@@ -798,3 +798,18 @@ class TestDeuxNotesHomonymesGardentChacuneSesImages:
 
         for cle in (une, autre):
             assert objets[images.object_key(adresses[cle])] == cle.encode()
+
+
+class TestUnDocumentVideFaitEchouerLeJob:
+    """Une note videe par erreur donnait un run vert avec 0 element, apres avoir
+    retire l'ancien contenu : le document disparaissait sans un mot."""
+
+    def test_zero_element_leve(self, fichier_html: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(extraction, "_already_ingested", lambda h, i: "")
+        monkeypatch.setattr(extraction.storage, "forget_document", lambda identity: None)
+        monkeypatch.setattr(
+            extraction, "_extract_flat", lambda *a, **k: {"elements": 0, "chunks": 0}
+        )
+
+        with pytest.raises(extraction.EmptyDocumentError, match=r"Preface\.html"):
+            extraction.extract(fichier_html, source_path="htms/MLOps with Databricks/Preface.html")

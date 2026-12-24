@@ -74,6 +74,10 @@ class BatchExtractionError(RuntimeError):
     """Au moins un batch de pages n'a pas pu etre converti."""
 
 
+class EmptyDocumentError(RuntimeError):
+    """La conversion n'a rendu aucun element : il n'y a rien a indexer."""
+
+
 def _noop(**_: Any) -> None:
     """Rapporteur par defaut, sans effet."""
 
@@ -134,6 +138,7 @@ def extract(path: Path, source_path: str = "", report: Reporter = _noop) -> dict
     Raises:
         UnsupportedFormatError: Si l'extension n'est pas prise en charge.
         BatchExtractionError: Si au moins un batch de pages a echoue.
+        EmptyDocumentError: Si la conversion n'a rendu aucun element.
     """
     identity = document_identity(source_path or _deduce_source_path(path))
     suffix = path.suffix.lower()
@@ -168,14 +173,22 @@ def extract(path: Path, source_path: str = "", report: Reporter = _noop) -> dict
     storage.forget_document(identity)
 
     if suffix in PDF_SUFFIXES:
-        return _extract_pdf(path, identity, content_hash, report)
-    type_file = FLAT_SUFFIXES.get(suffix)
-    if type_file is None:
-        raise UnsupportedFormatError(
-            f"Format non pris en charge : {suffix or path.name} "
-            f"(attendus : {', '.join(sorted(SUPPORTED_SUFFIXES))})"
+        bilan = _extract_pdf(path, identity, content_hash, report)
+    else:
+        type_file = FLAT_SUFFIXES.get(suffix)
+        if type_file is None:
+            raise UnsupportedFormatError(
+                f"Format non pris en charge : {suffix or path.name} "
+                f"(attendus : {', '.join(sorted(SUPPORTED_SUFFIXES))})"
+            )
+        bilan = _extract_flat(path, identity, type_file, content_hash, report)
+
+    if bilan.get("elements") == 0:
+        raise EmptyDocumentError(
+            f"aucun element extrait de {identity.source_path} : fichier vide ou illisible. "
+            "Rien n'est indexe pour ce document, et son ancien contenu a ete retire"
         )
-    return _extract_flat(path, identity, type_file, content_hash, report)
+    return bilan
 
 
 def file_digest(path: Path) -> str:
