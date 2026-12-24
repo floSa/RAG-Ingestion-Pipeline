@@ -1,0 +1,83 @@
+# Superposition d'essai : une pile a part, sans rien toucher de la vraie.
+# Noms, volumes, reseau, ports, reglages et documents sont propres a l'essai.
+# S'emploie par `essai/essai.sh`, jamais seule.
+services:
+  chromadb:
+    container_name: essai-rag-chromadb
+    restart: "no"
+    mem_limit: 1g
+    volumes: !override [chroma:/chroma/chroma]
+  metad:
+    container_name: essai-rag-metad
+    restart: "no"
+    mem_limit: 1g
+    volumes: !override [nebula_meta:/data/meta]
+  storaged:
+    container_name: essai-rag-storaged
+    restart: "no"
+    mem_limit: 1g
+    volumes: !override [nebula_storage:/data/storage]
+  graphd:
+    container_name: essai-rag-graphd
+    restart: "no"
+    mem_limit: 1g
+  nebula-studio:
+    container_name: essai-rag-studio
+    restart: "no"
+    profiles: [studio]
+    ports: !override ["127.0.0.1:17001:7001"]
+  seaweedfs:
+    container_name: essai-rag-seaweedfs
+    env_file: !override [essai/.env]
+    restart: "no"
+    mem_limit: 1g
+    volumes: !override [seaweed:/data]
+  postgres-dagster:
+    container_name: essai-rag-postgres
+    restart: "no"
+    mem_limit: 512m
+    env_file: !override [essai/.env]
+    volumes: !override [postgres:/var/lib/postgresql/data]
+  dagster-webserver:
+    container_name: essai-rag-dagster-web
+    restart: "no"
+    mem_limit: 1g
+    image: essai-rag-dagster:local
+    env_file: !override [essai/.env]
+    ports: !override ["127.0.0.1:13002:3000"]
+    volumes:
+      - ./essai/Datas:/opt/dagster/app/Datas
+  dagster-daemon:
+    container_name: essai-rag-dagster-daemon
+    restart: "no"
+    image: essai-rag-dagster:local
+    env_file: !override [essai/.env]
+    mem_limit: 2g
+    volumes:
+      - ./essai/Datas:/opt/dagster/app/Datas
+  docling-service:
+    container_name: essai-rag-docling
+    image: essai-rag-docling:local
+    restart: "no"
+    env_file: !override [essai/.env]
+    volumes:
+      - ./essai/Datas:/opt/dagster/app/Datas
+    environment:
+      # Les modeles viennent d'une copie du volume habituel : rien a telecharger.
+      - HF_HUB_OFFLINE=1
+      - OMP_NUM_THREADS=4
+    deploy: !override
+      resources:
+        limits:
+          cpus: '4'
+          memory: 3g
+volumes:
+  chroma: {name: essai-rag-chroma}
+  nebula_meta: {name: essai-rag-nebula-meta}
+  nebula_storage: {name: essai-rag-nebula-storage}
+  seaweed: {name: essai-rag-seaweed}
+  postgres: {name: essai-rag-postgres}
+  docling_models: {name: essai-rag-modeles}
+networks:
+  rag_network:
+    name: essai-rag-net

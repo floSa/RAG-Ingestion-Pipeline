@@ -56,3 +56,6 @@ Thumbs.db
 
 # Docker override (local debug, not shared)
 docker-compose.override.yml
+
+# Pile d'essai : documents generes par essai/creer_les_documents.py.
+essai/Datas/
