@@ -26,6 +26,7 @@ htmlcov/
 Datas/database/
 # Sortie du nettoyage HTML : regeneree a chaque run, jamais versionnee.
 Datas/.cleaned/
+Datas/.oublies/
 Datas/scratch/
 data/
 

@@ -15,6 +15,9 @@ l'index vectoriel :
 
     ... python -m src.oublier_document "mds/B/Introduction.md"
 
+Si le fichier revient un jour, meme avec sa date d'origine, il est reingere : la
+commande laisse une marque dans ``Datas/.oublies/`` que le capteur consomme.
+
 Les images du document restent dans le stockage objet. L'agent ne sert que
 celles que le graphe reference, donc elles ne sont plus visibles.
 """
@@ -74,7 +77,7 @@ def executer(demandes: Sequence[str], indexes: set[str], racine: Path) -> int:
     Returns:
         Le code de sortie : 1 si un chemin demande n'est pas indexe, 0 sinon.
     """
-    from src.docling_service.elements import document_identity
+    from src.docling_service.elements import document_identity, forgotten_marker
     from src.docling_service.storage import forget_document
 
     if not demandes:
@@ -94,9 +97,16 @@ def executer(demandes: Sequence[str], indexes: set[str], racine: Path) -> int:
         return 1
 
     for chemin in demandes:
+        present = (racine / chemin).is_file()
+        if not present:
+            # Posee avant le retrait : si le retrait echoue, elle ne coute au
+            # plus qu'une reingestion du fichier a son retour.
+            marque = forgotten_marker(racine, chemin)
+            marque.parent.mkdir(parents=True, exist_ok=True)
+            marque.touch()
         forget_document(document_identity(chemin))
         print(f"oublie : {chemin}")
-        if (racine / chemin).is_file():
+        if present:
             print("  son fichier est encore la : il reviendra a sa prochaine modification")
     print(
         "Si un document a seulement change de nom, son nouveau fichier avait ete ecarte "

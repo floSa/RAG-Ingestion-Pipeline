@@ -301,8 +301,11 @@ docker compose run --rm --no-deps -T -e PYTHONPATH=/app -w /app \
 - Les images restent dans le bucket, invisibles pour l'agent.
 - **Fichier renommé** : le nouveau nom a été écarté comme doublon de l'ancien.
   Oublier l'ancien, puis faire `touch` sur le nouveau.
-- **Fichier remis en place avec sa date d'origine** : le capteur ne le voit pas.
-  Faire `touch` dessus.
+- **Fichier remis en place après l'oubli, même avec sa date d'origine** : il est
+  réingéré au tick suivant. La commande laisse une marque dans
+  `Datas/.oublies/`, que le capteur retire.
+- **Document oublié alors que son fichier est encore là** : pas de marque. Il
+  revient à la prochaine modification du fichier ; sinon, faire `touch` dessus.
 
 ---
 

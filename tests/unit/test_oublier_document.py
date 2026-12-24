@@ -9,6 +9,7 @@ import pytest
 
 from src import oublier_document
 from src.docling_service import storage
+from src.docling_service.elements import forgotten_marker
 
 
 class _Valeur:
@@ -106,3 +107,11 @@ def test_le_document_nomme_est_retire(racine: Path, oublies: list[str]) -> None:
 def test_un_chemin_faux_ne_retire_rien(racine: Path, oublies: list[str]) -> None:
     assert oublier_document.executer(["mds/disparu.md", "mds/dsparu.md"], INDEXES, racine) == 1
     assert oublies == []
+
+
+def test_un_document_disparu_laisse_une_marque_au_capteur(racine: Path, oublies: list[str]) -> None:
+    oublier_document.executer(["mds/disparu.md", "mds/present.md"], INDEXES, racine)
+    assert forgotten_marker(racine, "mds/disparu.md").is_file()
+    # Un fichier encore la ne revient qu'a sa prochaine modification : une
+    # marque le ferait revenir aussitot.
+    assert not forgotten_marker(racine, "mds/present.md").exists()

@@ -100,6 +100,23 @@ def cleaned_path(source_dir: str | Path, source_path: str) -> Path:
     return cleaned_root(source_dir) / source_path
 
 
+def forgotten_marker(source_dir: str | Path, source_path: str) -> Path:
+    """Marque laissee par ``oublier_document`` pour le capteur de la source.
+
+    Le capteur retient la date de chaque fichier. Sans cette marque, un fichier
+    oublie puis remis avec la meme date ne serait jamais reingere. La marque
+    passe par ``Datas/``, seul endroit que les deux conteneurs partagent.
+
+    Args:
+        source_dir: Racine des donnees, ``PipelineSettings.source_dir``.
+        source_path: Chemin relatif a la racine — la cle de partition Dagster.
+
+    Returns:
+        Le chemin de la marque. Son suffixe l'ecarte des motifs des sources.
+    """
+    return Path(source_dir) / ".oublies" / f"{source_path}.oublie"
+
+
 def tag_for_label(label: str) -> str:
     """Retourne le tag NebulaGraph d'un label Docling (Paragraph par defaut)."""
     return TAG_MAP.get(label, "Paragraph")

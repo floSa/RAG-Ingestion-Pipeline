@@ -26,7 +26,7 @@ from dagster import (
 from dagster._core.storage.tags import RUN_KEY_TAG, SENSOR_NAME_TAG
 from dagster._core.test_utils import create_run_for_test
 
-from src.docling_service.elements import cleaned_path, cleaned_root
+from src.docling_service.elements import cleaned_path, cleaned_root, forgotten_marker
 from src.docling_service.jobs import Job
 from src.pipeline import factory
 from src.pipeline.factory import (
@@ -1701,6 +1701,84 @@ class TestUnFichierRemplaceParUnePlusAncienneVersionEstVu:
 
                 context = build_sensor_context(instance=instance, cursor=curseur)
                 assert built.sensor(context).run_requests == []
+        finally:
+            get_settings.cache_clear()
+
+
+class TestUnDocumentOublieRevientAvecSaDate:
+    """Oublie puis remis avec la meme date, il n'etait jamais reingere."""
+
+    @pytest.mark.parametrize("curseur_perdu", [False, True])
+    @pytest.mark.parametrize(
+        ("source", "dossier", "nom"),
+        [
+            (_html_source(name="cap"), "captures", "a.html"),
+            (_md_source(name="cap"), "mds", "a.md"),
+            (_pdf_source(name="cap"), "pdfs", "a.pdf"),
+        ],
+    )
+    def test_il_est_redemande_une_seule_fois(
+        self, tmp_path, monkeypatch, source, dossier, nom, curseur_perdu
+    ):
+        monkeypatch.setenv("SOURCE_DIR", str(tmp_path))
+        get_settings.cache_clear()
+        try:
+            fichier = tmp_path / dossier / nom
+            fichier.parent.mkdir()
+            fichier.write_text("x")
+            os.utime(fichier, (1000.5, 1000.5))
+            built = build_source(source)
+            with DagsterInstance.ephemeral() as instance:
+
+                def tick(curseur):
+                    context = build_sensor_context(instance=instance, cursor=curseur)
+                    cles = [d.run_key for d in built.sensor(context).run_requests]
+                    for cle in cles:
+                        create_run_for_test(
+                            instance, tags={RUN_KEY_TAG: cle, SENSOR_NAME_TAG: "cap_sensor"}
+                        )
+                    return cles, context.cursor
+
+                nominale, curseur = tick(None)
+                marque = forgotten_marker(tmp_path, f"{dossier}/{nom}")
+                marque.parent.mkdir(parents=True)
+                marque.touch()
+                fichier.unlink()
+                assert tick(curseur)[0] == []
+                assert marque.is_file(), "consommee avant le retour du fichier"
+
+                fichier.write_text("x")
+                os.utime(fichier, (1000.5, 1000.5))
+                retour, curseur = tick(None if curseur_perdu else curseur)
+                assert len(retour) == 1 and retour != nominale
+                assert not marque.exists()
+                assert tick(curseur)[0] == []
+        finally:
+            get_settings.cache_clear()
+
+    def test_une_marque_qu_on_ne_peut_retirer_ne_boucle_pas(self, tmp_path, monkeypatch):
+        monkeypatch.setenv("SOURCE_DIR", str(tmp_path))
+        get_settings.cache_clear()
+        try:
+            _corpus(tmp_path, 1)
+            fichier = next((tmp_path / "captures").glob("*.html"))
+            marque = forgotten_marker(tmp_path, f"captures/{fichier.name}")
+            marque.parent.mkdir(parents=True)
+            marque.touch()
+
+            def refuse(*a, **k):
+                raise PermissionError("lecture seule")
+
+            monkeypatch.setattr(Path, "unlink", refuse)
+            built = build_source(_html_source(name="cap"))
+            cles = []
+            with DagsterInstance.ephemeral() as instance:
+                curseur = None
+                for _ in range(2):
+                    context = build_sensor_context(instance=instance, cursor=curseur)
+                    cles += [d.run_key for d in built.sensor(context).run_requests]
+                    curseur = context.cursor
+            assert len(cles) == 2 and cles[0] == cles[1], "une cle neuve par tick reingere sans fin"
         finally:
             get_settings.cache_clear()
 

@@ -56,7 +56,7 @@ if TYPE_CHECKING:
         UnresolvedAssetJobDefinition,
     )
 
-from src.docling_service.elements import cleaned_path
+from src.docling_service.elements import cleaned_path, forgotten_marker
 from src.pipeline.cleaning import clean_html_file
 from src.pipeline.media import ExportateurDImages
 
@@ -712,6 +712,7 @@ def _build_sensor(
         run_requests: list[RunRequest] = []
         cles_demandees: list[str] = []
         partition_requests = []
+        marques: list[Path] = []
         new_cursor = dict(cursor_data)
 
         for f in files:
@@ -724,10 +725,12 @@ def _build_sensor(
 
             mtime = os.path.getmtime(f)
             last_mtime = cursor_data.get(partition_key)
+            marque = forgotten_marker(source_dir, partition_key)
+            oublie = marque.is_file()
 
             # `!=` et non `<` : une copie de sauvegarde remise en place porte
             # une date plus ancienne, et son contenu a pourtant change.
-            if not last_mtime or float(last_mtime) != mtime:
+            if oublie or not last_mtime or float(last_mtime) != mtime:
                 # Sans marqueur, la cle garde sa forme historique : pour un
                 # fichier inchange, elle est deja dans l'historique et rien ne
                 # repart. Seul le marqueur produit une cle neuve, qui porte son
@@ -737,7 +740,13 @@ def _build_sensor(
                     if etiquette
                     else f"{source.name}_{partition_key}_{mtime}"
                 )
-                if (
+                if oublie and not etiquette:
+                    # Oublie puis remis : la cle nominale est deja consommee.
+                    # La date de la marque, et non l'heure : si la marque ne
+                    # peut etre retiree, Dagster ecarte la redemande au lieu de
+                    # reingerer a chaque tick.
+                    run_key += f"_oublie_{marque.stat().st_mtime}"
+                elif (
                     last_mtime
                     and not etiquette
                     and _cles_deja_consommees(context.instance, nom_du_capteur, [run_key])
@@ -750,6 +759,8 @@ def _build_sensor(
                 run_requests.append(RunRequest(run_key=run_key, partition_key=partition_key))
                 cles_demandees.append(run_key)
                 new_cursor[partition_key] = str(mtime)
+                if oublie:
+                    marques.append(marque)
 
         if cles_demandees:
             perdues = _cles_deja_consommees(context.instance, nom_du_capteur, cles_demandees)
@@ -768,6 +779,11 @@ def _build_sensor(
         # serait jamais consomme et chaque tick le rejouerait.
         if new_cursor != cursor_data or etiquette:
             context.update_cursor(json.dumps(new_cursor))
+        for marque in marques:
+            try:
+                marque.unlink()
+            except OSError as exc:
+                context.log.warning(f"Marque d'oubli non retiree, a supprimer : {marque} ({exc})")
 
         return SensorResult(
             run_requests=run_requests,
