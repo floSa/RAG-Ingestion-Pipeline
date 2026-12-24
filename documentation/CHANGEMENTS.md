@@ -258,7 +258,9 @@ un changement de contrat, à mener des deux côtés.
 
 ## 9. Corrections de fiabilité du 24 décembre 2026
 
-Aucun `element_id` ne change. **Tout l'index est à réingérer une fois**, et
+Aucun `element_id` ne change, sauf sur les pages de PDF à tableaux
+([§7.2 de `livraison.md`](livraison.md#72-tableaux-des-pdf--les-identifiants-qui-changent)).
+**Tout l'index est à réingérer une fois**, et
 l'agent doit donner `section_path` à son reclasseur et à sa recherche par mots
 ([llm_integration_plan.md §4.1](llm_integration_plan.md#41-chromadb--collection-rag_documents)).
 Le détail est au
@@ -278,6 +280,7 @@ Le détail est au
 | un document oublié puis remis avec la même date n'était jamais réingéré | il l'est au tick suivant |
 | la balise interne `⟦IMG:0000⟧` sortait dans les citations | elle est retirée du passage et du vecteur |
 | le vecteur ne portait que le dernier titre (« Recolte »), jamais le chapitre (« La tomate ») | il porte tout le chemin, publié dans `section_path` |
+| dans un passage, les cellules d'un tableau PDF étaient collées et sans en-tête | chaque valeur est écrite « ligne, colonne = valeur » ([mesures](extraction_donnees.md#tableaux-des-pdf)) |
 | des images refusées par le stockage ne se voyaient pas | avertissement et `images_failed` dans le run |
 | les images Docker construites aujourd'hui ne démarraient plus (SQLAlchemy 2.1) ou changeaient de torch | versions épinglées |
 

@@ -439,23 +439,80 @@ Docling qui sert au rattachement des chunks ; elle ne part dans aucun store.
 ## Configuration Docling
 
 ```python
-options = PdfPipelineOptions(do_ocr=ocr, do_table_structure=False)
+options = PdfPipelineOptions(
+    do_ocr=ocr,
+    do_table_structure=True,
+    table_structure_options=TableStructureOptions(mode=TableFormerMode.FAST),
+)
 converter = DocumentConverter(
     format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=options)}
 )
 ```
 
-(`extraction.get_converter`.) La reconstruction de structure des tables est
-désactivée : elle multiplie le temps de conversion, et les tables sont de toute
-façon croppées en image et poussées dans le stockage objet. L'OCR n'est activé
-que pour un PDF sans couche texte (un scan), détecté avant la conversion
-(`extraction._has_text_layer`).
+(`extraction.get_converter`.) L'OCR n'est activé que pour un PDF sans couche
+texte (un scan), détecté avant la conversion (`extraction._has_text_layer`).
+
+### Tableaux des PDF
+
+La structure des tableaux est lue en mode rapide, depuis le 24 décembre 2026.
+Elle était désactivée par crainte de sa durée, jamais mesurée.
+
+**Le défaut.** Dans un passage, les cellules étaient collées : « TGBTOrgane de
+séparation ». Deux causes s'ajoutaient :
+
+1. sans structure, Docling rend le tableau comme une seule cellule, une valeur
+   par ligne, et ajoute chaque cellule au document comme un paragraphe isolé ;
+2. au-delà de 128 tokens, `HybridChunker` coupe ce texte ligne à ligne et perd
+   les retours à la ligne : les cellules se touchent. Un tableau court n'était
+   pas touché, et le texte du graphe non plus.
+
+**La correction.** `do_table_structure=True` en mode rapide, et
+`repeat_table_header=False` dans `vectors.get_chunker`, qui écarte le découpage
+fautif. Un tableau s'écrit « ligne, colonne = valeur » : « Q101, Fonction =
+Organe de séparation ».
+
+Mesuré avec Docling 2.117.0 sur un PDF fictif de quatre tableaux (simple,
+cellules fusionnées, sans bordures, long). Une cellule compte si elle est
+entière et séparée de ses voisines ; un en-tête compte si le passage relie la
+ligne, la colonne et la valeur.
+
+| Réglage | Cellules, tableau long | Cellules, les quatre | Valeurs reliées à leur en-tête |
+|---|---|---|---|
+| avant | 0 / 52 | 64 / 116 | 0 / 75 |
+| séparateur seul (`repeat_table_header=False`) | 51 / 52 | 115 / 116 | 0 / 75 |
+| structure rapide seule | 49 / 52 | 110 / 116 | 56 / 75 |
+| **structure rapide et séparateur (retenu)** | 51 / 52 | 113 / 116 | **60 / 75** |
+| structure précise et séparateur | 51 / 52 | 112 / 116 | 60 / 75 |
+
+Durée par page sur processeur (4 fils), sans l'écriture dans les stores :
+
+| Document | Avant | Rapide | Précise |
+|---|---|---|---|
+| 12 PDF fictifs, 33 pages, 13 tableaux | 0,68 s | 0,75 s | 0,94 s |
+| 20 pages d'un vrai livre, 2 tableaux | 0,67 s | 0,71 s | 0,77 s |
+| vrai livre entier, 71 pages, 3 tableaux | 0,64 s | 0,69 s | non mesuré |
+| vrai livre entier, 280 pages, 26 tableaux | 0,69 s | 0,70 s | non mesuré |
+
+Sur ces deux livres entiers, soit 351 pages, le surcoût total est d'environ
+7 secondes sur 4 minutes. La mémoire du processus monte d'environ 0,3 Go. Les
+pages web ne passent pas par ce modèle ; sur 11 pages web à tableaux, les
+passages sont identiques avant et après.
+
+**Ce qui reste imparfait.** Un tableau dont la mise en page avale le paragraphe
+du dessus reçoit de mauvais en-têtes (0 / 12 sur le tableau sans bordures). Une
+cellule fusionnée sur deux lignes ne nomme qu'une des deux. Le titre de la
+première colonne n'est pas écrit.
+
+**Modèle.** TableFormer, dépôt Hugging Face `docling-project/docling-models` :
+145 Mo en mode rapide, 213 Mo en mode précis. Il est chargé depuis le volume
+`docling_models` ; sur un volume vide, il est téléchargé à la
+première conversion d'un PDF.
 
 ## Problèmes connus et solutions
 
 - **Mémoire saturée (OOM)** : 14 Go de RAM consommés sur une machine WSL de
   16 Go faisaient tomber les autres services. Solution : limite à 10 Go,
-  `do_table_structure=False`, `PDF_BATCH_PAGES=5`, et le backend Docling est
+  `PDF_BATCH_PAGES=5`, et le backend Docling est
   déchargé entre deux lots (`extraction._convert_batch`).
 
 - **Crop muet** : les images n'arrivaient pas dans le bucket, sans erreur.

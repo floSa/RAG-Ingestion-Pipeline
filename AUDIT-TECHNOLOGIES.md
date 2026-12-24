@@ -88,7 +88,7 @@ L'image docling ne verrouille que ses dépendances directes. Ce qu'elle installe
 | `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` | Embeddings 384 dim | Apache-2.0 | 2026-01-28 | ✅ (données d'entraînement non listées) |
 | `docling-project/docling-layout-heron` | Mise en page PDF | Apache-2.0 | 2026-02-09 | ✅ (corpus partiellement propriétaire, non détaillé) |
 | RapidOCR (PP-OCRv6 / v4, ONNX) | OCR si pas de couche texte | Apache-2.0 | 2026-10-08 | ✅ Téléchargé au runtime depuis modelscope.cn |
-| `docling-project/docling-models` (TableFormer) | Tables | CDLA-permissive-2.0 et Apache-2.0 | 2025-12-03 | ✅ Probablement non chargé |
+| `docling-project/docling-models` (TableFormer) | Tables | CDLA-permissive-2.0 et Apache-2.0 | 2025-12-03 | ✅ Chargé (structure des tableaux des PDF) |
 
 Aucun LLM ni reranker dans ce projet.
 

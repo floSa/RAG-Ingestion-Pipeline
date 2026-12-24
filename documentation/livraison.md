@@ -791,7 +791,7 @@ sans valeur recopiée ([§6.2](#62-ladresse-du-stockage-na-aucune-valeur-par-dé
 
 ### 7.1 Ce que les corrections du 24 décembre 2026 demandent
 
-**Aucun `element_id` ne change.** Une mise à jour du code ne relance aucune
+**Aucun `element_id` ne change, sauf dans les PDF à tableaux** ([§7.2](#72-tableaux-des-pdf--les-identifiants-qui-changent)). Une mise à jour du code ne relance aucune
 ingestion. Mais **tout l'index est à réingérer une fois**, par le marqueur du
 [§3.2](#32-réingérer--le-marqueur-sur-le-curseur), sur chaque capteur :
 
@@ -799,6 +799,7 @@ ingestion. Mais **tout l'index est à réingérer une fois**, par le marqueur du
 |---|---|---|
 | **tous** | le vecteur contient maintenant le chemin complet des titres, et non le dernier titre seul ; la métadonnée `section_path` est nouvelle | les passages sont retrouvés par le nom de leur chapitre |
 | **toutes les notes Markdown avec images** | la balise interne `⟦IMG:0000⟧` figurait dans le texte des passages et des citations ; leur clé d'image contient maintenant le chemin de la note ; deux notes homonymes déjà ingérées partagent la même image | nouvelles clés sous `images/md/mds/…` ; les anciens objets restent dans le bucket, inutilisés |
+| **les PDF qui contiennent des tableaux** | les cellules y étaient collées et sans en-tête | chaque valeur est écrite avec sa ligne et sa colonne |
 | **les PDF dont le nom contient `#` ou `?`** | leur `object_key` était coupée, donc l'image introuvable | la clé publiée devient juste ; l'objet garde son nom |
 | **les documents modifiés puis réingérés avant cette date** | leurs paragraphes peuvent avoir deux parents ; `verify_contract` les compte | un seul parent |
 
@@ -810,6 +811,26 @@ titres »), et le service d'extraction l'écrit dans son journal à la première
 `section_path`, un agent récent se replie sur `section_title`.
 
 Le corpus versionné ne contient ni note Markdown, ni PDF au nom à `#` ou `?`.
+
+### 7.2 Tableaux des PDF : les identifiants qui changent
+
+La **forme** des identifiants ne change pas : le contrat avec `rag-agent-chat`
+tient, et l'agent n'a rien à modifier. Leur **valeur** change sur les seules
+pages de PDF qui portent un tableau : le texte du tableau est différent, et ses
+cellules ne sont plus des éléments isolés, ce qui décale les éléments suivants
+de la page.
+
+| PDF réel | Éléments avant | Après | Identifiants conservés | Pages touchées |
+|---|---|---|---|---|
+| 71 pages, 3 tableaux | 365 | 243 | 238 | 3 |
+| 280 pages, 17 tableaux | 2 805 | 2 562 | 2 510 | 11 |
+
+- Un jeu de questions qui désigne un élément de ces pages est à refaire. Les
+  4 identifiants de PDF du jeu du 2 septembre 2026 sont tous conservés.
+- L'instantané du 24 septembre 2026
+  (`campagnes/2026-09-24-instantane-des-identifiants/`) décrit l'ancien
+  découpage : 238 de ses 365 identifiants de PDF existent encore. La
+  comparaison avec lui signalera donc des écarts attendus sur ce PDF.
 
 ---
 
