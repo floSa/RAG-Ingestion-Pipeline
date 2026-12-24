@@ -32,7 +32,7 @@ La 1.x écrit dans `/data` (la 0.6.3 écrivait dans `/chroma/chroma`). Un autre 
 
 `Datas/database/chromadb` est l'ancien dossier de la 0.6.3. Il n'est plus monté ni modifié : il sert au retour arrière.
 
-**Lignes mortes.** La 0.6.3 gardait les lignes des collections supprimées : 131 730 sur 137 854 dans une vraie base de 6 124 passages. La 1.5.9 n'en laisse aucune (0 après cinq réingestions du corpus d'essai, 24 décembre 2026). Ouvrir l'ancien dossier en 1.5.9 marcherait, mais garderait les lignes mortes : d'où le dossier neuf.
+**Lignes mortes.** La 0.6.3 gardait les lignes des collections supprimées : 131 730 sur 137 854 dans une vraie base de 6 124 passages. La 1.5.9 n'en laisse aucune (0 après cinq réingestions du corpus d'essai et une purge, 24 décembre 2026). Le dossier d'index d'une collection supprimée, lui, reste sur le disque : à surveiller, sans effet sur les réponses. Ouvrir l'ancien dossier en 1.5.9 marcherait, mais garderait les lignes mortes : d'où le dossier neuf.
 
 ## Variables consommées
 
@@ -153,3 +153,9 @@ docker compose up -d --build
 ```
 
 Les quatre bases reviennent ensemble à leur état d'avant. Une fois la nouvelle pile validée, `Datas/database-avant-chroma-1.x` et `Datas/database/chromadb` peuvent être supprimés à la main ; supprimer le second fait aussi taire l'avertissement si l'index redevient vide.
+
+### Ce qui a été essayé, et ce qui ne l'a pas été
+
+Le 24 décembre 2026, sur le corpus d'essai : ingestion, document modifié, document oublié, redémarrage, purge puis réingestion avec ChromaDB tué en pleine écriture (quatre runs verts après reprise, « Contrat respecte. »). Sur une copie d'une vraie base de 6 124 passages : recopie exacte, y compris après deux coupures brutales du serveur.
+
+Reste à faire, sur la vraie pile : la réingestion complète du corpus, le retour arrière du début à la fin, et la mesure du disque après plusieurs semaines.

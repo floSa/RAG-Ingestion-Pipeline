@@ -44,6 +44,7 @@ Résultats du 24 décembre 2026 après `monter` : 4 documents, 153 éléments,
 | copier une note sur une autre | le run signale `duplicate_of`, l'ancien texte est retiré |
 | supprimer une note, puis `essai/essai.sh outil src.oublier_document` | elle est listée ; avec son chemin en argument, elle est retirée |
 | `docker stop essai-rag-chromadb` pendant un PDF, puis `docker start` | le run attend deux minutes, reprend et réussit |
+| `docker kill -s KILL essai-rag-chromadb` pendant une ingestion, puis `docker start` | les runs touchés recommencent après deux minutes et réussissent, mêmes comptes qu'avant |
 | `docker stop essai-rag-seaweedfs` pendant une note | run vert avec avertissement et `images_failed` |
 
 `mesurer` ne juge que la recherche vectorielle. Au 24 décembre 2026 : le bon
