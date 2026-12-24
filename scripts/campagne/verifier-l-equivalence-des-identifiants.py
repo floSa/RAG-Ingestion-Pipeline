@@ -60,7 +60,6 @@ from __future__ import annotations
 
 import argparse
 import datetime
-import glob
 import os
 import sys
 from pathlib import Path
@@ -88,16 +87,16 @@ SCRATCHPAD = Path("/sp")
 
 
 def documents_du_corpus() -> list[str]:
-    """Les partitions que le capteur decouvrirait : meme glob, meme exclusion.
+    """Les partitions que le capteur decouvrirait : meme recherche, meme exclusion.
 
-    C'est le geste de `factory._build_sensor` — `glob` sur `source.glob`, puis
+    C'est le geste de `factory._build_sensor` — `source.discover`, puis
     `is_ignored` — rejoue sur le corpus monte. Aucune liste en dur.
     """
     from src.pipeline.sources import load_sources
 
     trouves: list[str] = []
     for source in load_sources():
-        for chemin in sorted(glob.glob(str(CORPUS / source.glob), recursive=True)):
+        for chemin in source.discover(CORPUS)[0]:
             if not source.is_ignored(chemin):
                 trouves.append(Path(chemin).relative_to(CORPUS).as_posix())
     return trouves

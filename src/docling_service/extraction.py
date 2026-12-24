@@ -323,7 +323,8 @@ def _prepared_source(
     prepared = normalize_markdown(balise)
     urls = _upload_markdown_images(references, path.parent, doc_key)
 
-    if prepared == original:
+    # Docling reconnait le Markdown a son extension, et n'admet que `.md`.
+    if prepared == original and path.suffix == ".md":
         yield path, urls
         return
 
@@ -331,7 +332,7 @@ def _prepared_source(
     # conserve, ce qui garde des logs lisibles cote Docling.
     directory = Path(tempfile.mkdtemp(prefix="md-prepare-"))
     try:
-        target = directory / path.name
+        target = directory / f"{path.stem}.md"
         target.write_text(prepared, encoding="utf-8")
         logger.info("[%s] Markdown prepare (images extraites, paragraphes recolles)", path.stem)
         yield target, urls

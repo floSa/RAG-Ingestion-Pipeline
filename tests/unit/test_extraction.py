@@ -813,3 +813,14 @@ class TestUnDocumentVideFaitEchouerLeJob:
 
         with pytest.raises(extraction.EmptyDocumentError, match=r"Preface\.html"):
             extraction.extract(fichier_html, source_path="htms/MLOps with Databricks/Preface.html")
+
+
+@pytest.mark.parametrize("nom", ["note.markdown", "note.MD", "note.md"])
+def test_docling_recoit_toujours_un_fichier_md(tmp_path: Path, nom: str) -> None:
+    """Docling refuse `.markdown` : la copie preparee porte l'extension qu'il lit."""
+    note = tmp_path / nom
+    note.write_text("Un paragraphe.\n", "utf-8")
+
+    with extraction._prepared_source(note, "md", "mds/note") as (source, _):
+        assert source.suffix == ".md"
+        assert source.read_text("utf-8") == "Un paragraphe.\n"

@@ -13,7 +13,6 @@ NB : pas de ``from __future__ import annotations`` ici — Dagster valide le typ
 reel de l'argument ``context`` des assets, pas sa forme differee en chaine.
 """
 
-import glob as globlib
 import json
 import os
 import time
@@ -666,8 +665,12 @@ def _build_sensor(
                 )
 
         source_dir = get_settings().source_dir
-        pattern = str(Path(source_dir) / source.glob)
-        discovered = sorted(globlib.glob(pattern, recursive=True))
+        discovered, homonymes = source.discover(source_dir)
+        if homonymes:
+            noms = ", ".join(os.path.relpath(f, source_dir) for f in homonymes)
+            context.log.warning(
+                f"Fichiers ignores, un autre porte le meme nom a l'extension pres : {noms}"
+            )
 
         # Index, sommaire, page de copyright : aucune phrase a indexer, mais
         # tout le vocabulaire de l'ouvrage. Ecartes avant meme la partition,

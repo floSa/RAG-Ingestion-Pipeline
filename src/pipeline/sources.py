@@ -7,6 +7,7 @@ sensor pour chaque source declaree.
 
 from __future__ import annotations
 
+import glob as globlib
 from pathlib import Path
 
 import yaml
@@ -26,6 +27,15 @@ SourceType = str  # voir SourceConfig.type pour les valeurs admises
 # prealable ; ``pdf`` et ``md`` partent directement a l'extraction.
 SOURCE_TYPES: tuple[str, ...] = ("pdf", "html", "md")
 CLEANED_SOURCE_TYPES: frozenset[str] = frozenset({"html"})
+
+# Extensions acceptees par type, sans tenir compte de la casse. Le service
+# d'extraction les lit toutes ; un `glob` seul laissait `.PDF`, `.htm` et
+# `.markdown` de cote sans le dire.
+EXTENSIONS: dict[str, tuple[str, ...]] = {
+    "pdf": (".pdf",),
+    "html": (".html", ".htm"),
+    "md": (".md", ".markdown"),
+}
 
 
 class ExtractionProfile(BaseModel):
@@ -118,6 +128,36 @@ class SourceConfig(BaseModel):
             return None
         supplements = {normalize_title(titre) for titre in self.extra_skip_titles}
         return FRONT_BACK_MATTER_TITLES | supplements
+
+    def discover(self, source_dir: str | Path) -> tuple[list[str], list[str]]:
+        """Cherche les fichiers de la source, toutes ecritures d'extension comprises.
+
+        Args:
+            source_dir: Racine des donnees (``Datas/``).
+
+        Returns:
+            Les fichiers a ingerer, tries, et les fichiers ecartes parce qu'un
+            autre porte le meme nom a l'extension pres (``a.htm`` et ``a.html``).
+            L'identite d'un document ignore l'extension : les deux s'ecraseraient.
+        """
+        motif = str(Path(source_dir) / self.glob)
+        extension = Path(motif).suffix
+        acceptees = EXTENSIONS[self.type]
+        if extension.lower() not in acceptees:
+            return sorted(globlib.glob(motif, recursive=True)), []
+
+        trouves = [
+            f
+            for f in globlib.glob(motif[: -len(extension)] + ".*", recursive=True)
+            if Path(f).suffix.lower() in acceptees
+        ]
+        # L'extension ecrite dans le motif passe d'abord : c'est elle que les
+        # index existants portent.
+        retenus: dict[str, str] = {}
+        for f in sorted(trouves, key=lambda f: (Path(f).suffix != extension, f)):
+            retenus.setdefault(str(Path(f).with_suffix("")), f)
+        fichiers = sorted(retenus.values())
+        return fichiers, sorted(set(trouves) - set(fichiers))
 
     def is_ignored(self, path: str) -> bool:
         """Indique si un fichier decouvert designe une partie sans contenu.

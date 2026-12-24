@@ -167,3 +167,37 @@ class TestFrontBackMatterFilter:
         source = self._source(skip_front_back_matter=False)
         assert source.skip_titles is None
         assert not source.is_ignored("htms/Livre/Index.html")
+
+
+class TestLesVariantesDExtensionSontVues:
+    """`RAPPORT.PDF` ou `page.htm` deposes dans `Datas/` etaient ignores sans un mot."""
+
+    @pytest.mark.parametrize(
+        ("nom", "fichiers"),
+        [
+            ("pdfs", ["pdfs/a.pdf", "pdfs/livre/b.PDF"]),
+            ("livres_html", ["htms/a.html", "htms/livre/b.htm", "htms/livre/c.HTML"]),
+            ("markdown", ["mds/a.md", "mds/sujet/b.markdown"]),
+        ],
+    )
+    def test_chaque_source_livree_les_trouve(self, tmp_path, nom, fichiers):
+        source = next(s for s in load_sources() if s.name == nom)
+        for fichier in [*fichiers, f"{source.glob.split('/')[0]}/autre.txt"]:
+            (tmp_path / fichier).parent.mkdir(parents=True, exist_ok=True)
+            (tmp_path / fichier).write_text("x", encoding="utf-8")
+
+        trouves, ecartes = source.discover(tmp_path)
+
+        assert trouves == sorted(str(tmp_path / f) for f in fichiers)
+        assert ecartes == []
+
+    def test_deux_fichiers_de_meme_nom_ne_s_ecrasent_pas(self, tmp_path):
+        source = SourceConfig(name="s", glob="htms/**/*.html", type="html")
+        (tmp_path / "htms").mkdir()
+        for nom in ("a.htm", "a.html"):
+            (tmp_path / "htms" / nom).write_text("x", encoding="utf-8")
+
+        trouves, ecartes = source.discover(tmp_path)
+
+        assert trouves == [str(tmp_path / "htms" / "a.html")]
+        assert ecartes == [str(tmp_path / "htms" / "a.htm")]

@@ -4,6 +4,8 @@
 # Champs :
 #   name : identifiant unique (minuscules, chiffres, underscores)
 #   glob : motif de recherche relatif au dossier Datas/
+#     la casse et les variantes d'extension sont acceptees d'office :
+#     .pdf/.PDF, .html/.htm, .md/.markdown
 #   type : pdf | html | md
 #     pdf : converti page par page, images decoupees et exportees vers le stockage objet
 #     html : nettoye (boilerplate, bruit SingleFile, images inline) puis extrait
