@@ -20,7 +20,11 @@ Controles, tous sur la totalite de l'index (aucun echantillon) :
 - bornes de ``chunk_index`` / ``chunk_count``, et jeux de chunks complets par
   element (:func:`jeux_de_chunks_incomplets`) ;
 - modele qui a produit les vecteurs (exigence 1) ;
-- dans le graphe : ``sequence`` presente et ordre de lecture tenu (exigence 4),
+- les memes documents dans le graphe et dans l'index vectoriel
+  (:func:`documents_en_desaccord`) ;
+- dans le graphe : un seul parent par element
+  (:func:`elements_a_plusieurs_parents`) ;
+- dans le graphe aussi : ``sequence`` presente et ordre de lecture tenu (exigence 4),
   ``depth`` et ``page_no_end`` renseignes, colonnes du tag ``Document``,
   ``media_url`` et ``object_key`` des sommets visuels, presence de toutes les
   ancres.
@@ -261,6 +265,42 @@ def jeux_de_chunks_incomplets(
     return sorted(troues)
 
 
+def elements_a_plusieurs_parents(aretes: Sequence[tuple[str, str]]) -> list[str]:
+    """Releve les elements rattaches a plusieurs parents.
+
+    Le graphe est un arbre par document. Un second parent vient d'une ancienne
+    version du document, mal retiree : l'agent lit alors l'un ou l'autre titre.
+
+    Args:
+        aretes: Couples ``(parent, element)`` des aretes ``PARENT_OF``.
+
+    Returns:
+        Les elements concernes, tries.
+    """
+    peres: dict[str, set[str]] = {}
+    for pere, fils in aretes:
+        peres.setdefault(fils, set()).add(pere)
+    return sorted(fils for fils, trouves in peres.items() if len(trouves) > 1)
+
+
+def documents_en_desaccord(
+    du_graphe: Sequence[str], metadatas: Sequence[Mapping[str, Any]]
+) -> tuple[list[str], list[str]]:
+    """Compare les documents du graphe et ceux de l'index vectoriel.
+
+    Args:
+        du_graphe: ``source_path`` des sommets ``Document``.
+        metadatas: Metadonnees des chunks.
+
+    Returns:
+        Les documents sans aucun chunk, introuvables par une recherche, puis les
+        documents dont les chunks n'ont pas de sommet dans le graphe.
+    """
+    des_chunks = {str(meta.get("source_path") or "") for meta in metadatas} - {""}
+    graphe = set(du_graphe)
+    return sorted(graphe - des_chunks), sorted(des_chunks - graphe)
+
+
 def sommets_sans_profondeur(profondeurs: Sequence[int | None]) -> int:
     """Compte les sommets dont ``depth`` n'est pas renseigne.
 
@@ -446,6 +486,28 @@ def _verifier_le_graphe(metadatas: Sequence[Mapping[str, Any]]) -> list[str]:
         if inversions:
             anomalies.append(f"sequence non monotone (ex. {inversions[:3]})")
 
+        doubles = elements_a_plusieurs_parents(_lire_les_parents(session))
+        print(f"elements a plusieurs parents   : {len(doubles)}")
+        if doubles:
+            anomalies.append(
+                f"{len(doubles)} elements a plusieurs parents (ex. {doubles[:3]}) : reste "
+                "d'une ancienne version du document. Le reingerer retire le parent en trop"
+            )
+
+        sans_chunk, sans_sommet = documents_en_desaccord(_lire_les_documents(session), metadatas)
+        print(f"documents sans aucun chunk     : {len(sans_chunk)}")
+        if sans_chunk:
+            anomalies.append(
+                f"{len(sans_chunk)} documents du graphe sans aucun chunk (ex. "
+                f"{sans_chunk[:3]}) : aucune recherche ne peut les trouver"
+            )
+        print(f"documents absents du graphe    : {len(sans_sommet)}")
+        if sans_sommet:
+            anomalies.append(
+                f"{len(sans_sommet)} documents ont des chunks mais aucun sommet Document "
+                f"(ex. {sans_sommet[:3]}) : l'agent les cite sans pouvoir les situer"
+            )
+
         # Registre 4.11 : le schema migre en place, les donnees non.
         profondeurs = _lire_les_profondeurs(session)
         sans_depth = sommets_sans_profondeur(profondeurs)
@@ -550,6 +612,18 @@ def _lire_les_aretes(session: Any) -> tuple[list[tuple[str, int, int]], list[str
         brut.append((fils, int(ligne[2].as_int()), page))
 
     return rattacher_au_document(peres, brut), sans_sequence
+
+
+def _lire_les_parents(session: Any) -> list[tuple[str, str]]:
+    """Lit les couples ``(parent, element)`` de toutes les aretes PARENT_OF."""
+    requete = "MATCH (a)-[e:PARENT_OF]->(v) RETURN id(a) AS pere, id(v) AS fils;"
+    return [(ligne[0].as_string(), ligne[1].as_string()) for ligne in _lire(session, requete)]
+
+
+def _lire_les_documents(session: Any) -> list[str]:
+    """Lit le ``source_path`` de tous les sommets Document."""
+    requete = "MATCH (d:Document) RETURN d.Document.source_path AS chemin;"
+    return ["" if ligne[0].is_null() else ligne[0].as_string() for ligne in _lire(session, requete)]
 
 
 def _lire_les_profondeurs(session: Any) -> list[int | None]:

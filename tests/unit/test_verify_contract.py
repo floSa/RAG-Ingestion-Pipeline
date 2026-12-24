@@ -28,6 +28,8 @@ from src.verify_contract import (
     _verifier_les_ancres,
     anomalie_de_colonne,
     chunks_incoherents,
+    documents_en_desaccord,
+    elements_a_plusieurs_parents,
     images_sans_url,
     inversions_de_page,
     jeux_de_chunks_incomplets,
@@ -1017,3 +1019,41 @@ class TestUnDescribeEnEchecCompteCommeUneColonneAbsente:
         assert "REDEMARRER" in message, (
             f"un DESCRIBE en echec prescrit la reingestion seule : {message}"
         )
+
+
+class TestUnElementNADoitQuUnParent:
+    """Le controle d'ordre gardait le dernier parent lu : un element rattache a
+    l'ancien et au nouveau titre passait pour conforme."""
+
+    def test_un_second_parent_est_releve(self):
+        aretes = [("doc", "t1"), ("t1", "p"), ("t2", "p"), ("doc", "t2")]
+        assert elements_a_plusieurs_parents(aretes) == ["p"]
+
+    def test_un_arbre_ne_releve_rien(self):
+        assert elements_a_plusieurs_parents([("doc", "t"), ("t", "p"), ("t", "q")]) == []
+
+
+class TestLesDeuxStoresPortentLesMemesDocuments:
+    def test_les_deux_manques_sont_releves(self):
+        chunks = [{"source_path": "a.md"}, {"source_path": "a.md"}, {"source_path": "c.md"}]
+        assert documents_en_desaccord(["a.md", "b.md"], chunks) == (["b.md"], ["c.md"])
+
+    def test_le_site_d_appel_rapporte_les_trois_anomalies(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        session = _session_dun_graphe_sain(page_no_end=7)
+        session._reponses = {
+            "RETURN id(a) AS pere, id(v) AS fils;": _Resultat(
+                [["docA", "e0000000ab"], ["e0000000aa", "e0000000ab"]]
+            ),
+            "MATCH (d:Document)": _Resultat([["a.md"]]),
+            **session._reponses,
+        }
+        _bouchonner_nebula3(monkeypatch, session)
+
+        anomalies = _verifier_le_graphe([{"element_id": "e0000000ab", "source_path": "c.md"}])
+
+        assert len(anomalies) == 3, anomalies
+        assert "plusieurs parents" in anomalies[0] and "e0000000ab" in anomalies[0]
+        assert "sans aucun chunk" in anomalies[1] and "a.md" in anomalies[1]
+        assert "aucun sommet Document" in anomalies[2] and "c.md" in anomalies[2]
