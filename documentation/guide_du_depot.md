@@ -80,8 +80,8 @@ Le même ouvrage peut revenir sous deux noms — une copie de sauvegarde, un té
 
 | Cas | Traitement |
 |---|---|
-| **Le même fichier, même chemin, réingéré** | Les identifiants d'éléments sont déterministes et les écritures sont des *upserts* : la nouvelle version écrase l'ancienne. Aucun doublon possible. |
-| **Le même fichier, sous un autre nom ou un autre dossier** | L'empreinte SHA-256 du fichier est portée par le nœud `Document`. Avant toute conversion, le service cherche si un autre document porte la même empreinte : si oui, le fichier est **ignoré**, le run réussit et signale `duplicate_of` avec le chemin de l'original (`src/docling_service/extraction.py`). |
+| **Le même fichier, même chemin, réingéré** | L'ancienne version est retirée des deux stores, puis la nouvelle est écrite. Aucun doublon possible. |
+| **Le même fichier, sous un autre nom ou un autre dossier** | L'empreinte SHA-256 du fichier est portée par le nœud `Document`. Avant toute conversion, le service cherche si un autre document porte la même empreinte : si oui, le fichier est **ignoré**, le run réussit et signale `duplicate_of` avec le chemin de l'original (`src/docling_service/extraction.py`). Si ce chemin portait avant un autre contenu, cet ancien contenu est retiré. |
 
 Le contrôle a lieu **avant la conversion** : reconnaître un doublon coûte une lecture de fichier, le convertir pour rien coûte plusieurs minutes de calcul.
 
@@ -363,6 +363,7 @@ rag-ingestion-pipeline/
 │   │   └── prompts/README.md   # Dossier réservé, sans template : ce pipeline n'appelle aucun LLM
 │   ├── reglages_s3.py          # Réglages du stockage d'objets (S3_*), sans défaut d'adresse
 │   ├── wipe_stores.py          # Purge des trois stores et de Datas/.cleaned/
+│   ├── oublier_document.py     # Liste et retire les documents dont le fichier a disparu
 │   ├── verify_data.py          # Contrôle avant ingestion des trois stores
 │   ├── verify_contract.py      # Vérification du contrat avec rag-agent-chat
 │   ├── index_report.py         # Rapport sur l'index vectoriel
@@ -373,6 +374,7 @@ rag-ingestion-pipeline/
 │   ├── unit/                   # Tests unitaires (test_*.py)
 │   ├── fixtures/arbres_docling.yaml   # Arbres de titres capturés
 │   └── mutations/table-des-mutations.json  # Mutations rejouées par make all
+├── essai/                      # Essai de bout en bout isolé (LISEZMOI.md)
 ├── .env.example                # Gabarit du .env (variables : livraison.md §2.2)
 ├── .pre-commit-config.yaml     # Hooks git
 ├── docker-compose.yml          # Configuration de la pile

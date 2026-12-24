@@ -29,7 +29,8 @@ découpage, médias) est décrit dans
 L'image embarque les wheels `torch==2.5.1`, `torchvision==0.20.1` et
 `torchaudio==2.5.1` de l'index CUDA 12.1 : les wheels `+cu121` n'existent pas
 sur PyPI. Elle **n'exige pas de GPU** : sans runtime nvidia, `torch` retombe sur
-le processeur. Les autres versions sont épinglées dans
+le processeur. `accelerate` est épinglé en 1.15.0 : la 1.16 exige torch 2.6, et `pip`
+remplaçait alors torch 2.5.1 par la dernière version de PyPI. Les autres versions sont épinglées dans
 `src/docling_service/requirements.txt` (`docling==2.117.0`,
 `chromadb==0.6.3`, `minio==7.2.20`, `pymupdf==1.28.0`,
 `sentence-transformers==5.6.1`…).
@@ -52,9 +53,10 @@ docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --no-deps d
 ```
 
 Le poids de l'image vient des bibliothèques CUDA embarquées par `torch`, alors
-que la chaîne tourne sur processeur. Passer aux wheels CPU allégerait l'image
-de plusieurs gigaoctets ; ce changement demande une reconstruction et une
-réingestion de contrôle (mêmes éléments, mêmes vecteurs).
+que la chaîne tourne sur processeur. `TORCH_VARIANT=cpu docker compose build docling-service`
+construit une image sans CUDA, de 2,4 Go (mesuré le 24 décembre 2026) ; elle ne peut
+pas servir en mode GPU. Le défaut reste `cu121`. L'égalité des vecteurs entre les
+deux variantes n'a pas été mesurée : faire une réingestion de contrôle.
 
 ## Volumes
 
@@ -103,7 +105,8 @@ Exemple de réponse `/jobs/{job_id}` :
     "pages_done": 145,
     "elements": 3820,
     "chunks": 4611,
-    "failed_batches": []
+    "failed_batches": [],
+    "images_failed": 0
   },
   "elapsed_seconds": 1832.4
 }

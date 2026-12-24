@@ -15,7 +15,8 @@ Chaque item porte un label (`section_header`, `text`, `picture`, `table`,
 `code`, `formula`…), un numéro de page et une boîte englobante (*bounding box*).
 
 Avant toute conversion, le service calcule l'empreinte SHA-256 du fichier. Un
-fichier identique à un document déjà ingéré sous un autre chemin est ignoré ;
+fichier identique à un document déjà ingéré sous un autre chemin est ignoré, et
+ce que son propre chemin avait dans les stores est retiré ;
 sinon, le document de même `source_path` est purgé des stores
 (`storage.forget_document`) avant d'être réécrit, pour ne laisser aucun élément
 orphelin quand son texte a changé (`extraction.extract`, registre 4.2).
@@ -275,7 +276,7 @@ Docling raisonne avec l'origine en bas de page, PyMuPDF en haut : la conversion
 de coordonnées est faite dans `images.crop_and_upload`.
 
 **Markdown.** Les fichiers désignés par la note sont téléversés tels quels
-(`images.upload_file`, préfixe `images/md/`).
+(`images.upload_file`, préfixe `images/md/` suivi du chemin de la note).
 
 **HTML.** Les images ont déjà été téléversées par l'asset de nettoyage Dagster
 (`src/pipeline/media.py`, préfixe `images/html/`), qui réécrit les `img src` du
@@ -297,7 +298,9 @@ Chaque lot d'éléments est validé contre le schéma partagé (`DocumentElement
 `src/pipeline/schemas.py`), puis écrit dans le graphe **puis** dans l'index
 vectoriel (`storage.persist`). L'ordre compte : si NebulaGraph refuse le lot,
 les vecteurs correspondants ne sont pas indexés et l'erreur remonte jusqu'au
-job.
+job. Le document entier est alors retiré des deux stores, car les lots
+précédents d'un PDF y laisseraient un ouvrage tronqué, et Dagster le retente
+(`storage.EcritureInterrompueError`, `retryable` dans `/jobs/{id}`).
 
 #### Ce qui part dans l'index vectoriel
 

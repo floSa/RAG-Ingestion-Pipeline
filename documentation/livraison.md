@@ -182,7 +182,8 @@ contrôlent par appel direct ([§4.4](#44-la-passerelle-s3-et-ses-huit-critères
    son type.
 2. Le capteur de sa source (`pdfs_sensor`, `livres_html_sensor` ou
    `markdown_sensor`) le voit **dans les 30 s** : un `mtime` plus récent que le
-   curseur crée une partition et un run.
+   curseur crée une partition et un run. Un `mtime` plus ancien aussi : une
+   sauvegarde remise en place est réingérée.
 3. Le run nettoie (HTML seulement), extrait, et écrit dans les trois stores.
 4. Quand plus aucun run n'est en cours, `agent_reindex_sensor` se déclenche et
    appelle `POST /reindex`.
@@ -279,6 +280,29 @@ arrête la procédure : ne pas réingérer tant que l'écart n'est pas expliqué
 
 > `wipe_stores` n'est pas exécuté par ce document, parce qu'il écrit. Voir le
 > [§9](#9-chaque-commande-de-ce-document--exécutée-ou-non).
+
+### 3.4 Oublier un document dont le fichier a disparu
+
+Supprimer un fichier de `Datas/` ne retire rien de l'index : l'agent continue de
+le citer. Le retrait est un geste manuel, jamais automatique : un dossier mal
+monté viderait sinon l'index.
+
+```bash
+# Lister les documents indexés dont le fichier a disparu. Ne change rien.
+docker compose run --rm --no-deps -T -e PYTHONPATH=/app -w /app \
+  docling-service python -m src.oublier_document
+
+# Retirer un document de cette liste, du graphe et de l'index vectoriel
+docker compose run --rm --no-deps -T -e PYTHONPATH=/app -w /app \
+  docling-service python -m src.oublier_document "mds/B/Introduction.md"
+```
+
+- Un chemin absent de l'index arrête la commande sans rien retirer.
+- Les images restent dans le bucket, invisibles pour l'agent.
+- **Fichier renommé** : le nouveau nom a été écarté comme doublon de l'ancien.
+  Oublier l'ancien, puis faire `touch` sur le nouveau.
+- **Fichier remis en place avec sa date d'origine** : le capteur ne le voit pas.
+  Faire `touch` dessus.
 
 ---
 
@@ -479,6 +503,10 @@ connue.** Ce sont les 52 tables HTML du registre §4.32.b : une table HTML est d
 texte, il n'y a rien à téléverser. Le compteur regroupe deux cas différents ; la
 chaîne d'images n'est pas cassée. `verify_contract` ne peut donc pas rendre 0
 ici.
+
+Depuis le 24 décembre 2026, trois lignes s'ajoutent : `elements a plusieurs
+parents`, `documents sans aucun chunk` et `documents absents du graphe`. Elles
+doivent valoir 0 ; elles n'ont pas encore été mesurées sur ce corpus.
 
 Un vrai défaut se reconnaît à :
 
@@ -758,6 +786,20 @@ stockage **et** authentifiait le client (§4.43.c). Les deux rôles ont désorma
 deux jeux de noms ; le second est dérivé du premier dans `docker-compose.yml`,
 sans valeur recopiée ([§6.2](#62-ladresse-du-stockage-na-aucune-valeur-par-défaut)).
 
+### 7.1 Ce que les corrections du 24 décembre 2026 demandent
+
+**Aucun `element_id` ne change.** Une mise à jour du code ne relance aucune
+ingestion. Trois cas demandent une réingestion, par le marqueur du
+[§3.2](#32-réingérer--le-marqueur-sur-le-curseur) :
+
+| Documents concernés | Pourquoi | Effet de la réingestion |
+|---|---|---|
+| **toutes les notes Markdown avec images** | leur clé d'image contient maintenant le chemin de la note ; deux notes homonymes déjà ingérées partagent la même image | nouvelles clés sous `images/md/mds/…` ; les anciens objets restent dans le bucket, inutilisés |
+| **les PDF dont le nom contient `#` ou `?`** | leur `object_key` était coupée, donc l'image introuvable | la clé publiée devient juste ; l'objet garde son nom |
+| **les documents modifiés puis réingérés avant cette date** | leurs paragraphes peuvent avoir deux parents ; `verify_contract` les compte | un seul parent |
+
+Le corpus versionné ne contient ni note Markdown, ni PDF au nom à `#` ou `?`.
+
 ---
 
 ## 8. Prochaines étapes, dans l'ordre
@@ -792,6 +834,8 @@ l'agent de ses images pendant la réingestion, sans erreur.
   refuse.
 - `crop_and_upload` écrit `f"images/{pdf_stem}/{image_id}_{element_type}.png"`
   sans passer `pdf_stem` par `sanitize_key`, alors qu'`upload_file` l'assainit.
+  Un `#` ou un `?` dans le nom ne pose plus de problème : `object_key` rend la
+  clé entière.
 
 **À décider** : unifier demande une **réingestion si une clé change** ;
 l'empreinte des 212 clés le montrera. Le corpus actuel n'expose aucun des deux

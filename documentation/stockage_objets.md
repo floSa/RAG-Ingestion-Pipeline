@@ -42,7 +42,13 @@ viennent les identifiants : [livraison.md §6.2](livraison.md#62-ladresse-du-sto
 
 `{nom_du_pdf}` est le nom du fichier sans extension, `{element_id}` l'identifiant
 de l'élément (10 caractères hexadécimaux), `{doc_key}` le chemin du document
-assaini. Exemple : `images/statisticsfordatascience/<element_id>_picture.png`.
+relatif à `Datas/`, sans extension, assaini. Pour une note Markdown dont le chemin
+contient d'autres caractères que `[A-Za-z0-9/_.-]`, une empreinte de huit
+caractères suit : sans elle, deux noms accentués différents donneraient la même clé. Exemple : `images/statisticsfordatascience/<element_id>_picture.png`.
+
+Jusqu'au 24 décembre 2026, `{doc_key}` ne valait que le nom de la note : deux
+`Introduction.md` de dossiers différents écrasaient leurs images. Les notes déjà
+ingérées sont à réingérer une fois ([livraison.md §7.1](livraison.md#71-ce-que-les-corrections-du-24-décembre-2026-demandent)).
 
 Une table HTML est du texte : elle ne produit aucun objet.
 

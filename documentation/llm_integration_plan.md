@@ -465,7 +465,9 @@ YIELD src(edge) AS caption, properties(edge).relation AS rel;
 | Accès         | Par un client S3 générique, avec le jeu d'identifiants **en lecture seule** (`SEAWEEDFS_RO_*` du `.env` de ce dépôt) côté agent ([SECURITY.md](SECURITY.md#stockage-objet--deux-jeux-didentifiants)) |
 
 `doc_key` est le chemin du document relatif à `Datas/`, sans extension, assaini
-en `[A-Za-z0-9/_.-]`.
+en `[A-Za-z0-9/_.-]`. `filename`, lui, n'est pas assaini : la clé d'une image de
+PDF peut porter un espace, un `#` ou un `?`. Lire `object_key`, ne pas découper
+`media_url` avec un analyseur d'adresses web.
 
 **Le code ne nomme pas le serveur** (SeaweedFS) : seul `S3_ENDPOINT` le désigne.
 Changer de serveur ne touche donc à aucune ligne de téléversement.

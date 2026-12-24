@@ -253,3 +253,28 @@ refuse de démarrer sur un autre modèle que `CONTRACT_MODEL`
 (`src/docling_service/embedding.py`), et une collection déjà tracée à un modèle
 refuse les vecteurs d'un autre (`vectors._inscrire_le_modele`). En changer est
 un changement de contrat, à mener des deux côtés.
+
+---
+
+## 9. Corrections de fiabilité du 24 décembre 2026
+
+Rien à changer côté agent, et aucun `element_id` ne change. Les documents à
+réingérer sont listés au
+[§7.1 de `livraison.md`](livraison.md#71-ce-que-les-corrections-du-24-décembre-2026-demandent).
+
+| Avant | Maintenant |
+|---|---|
+| un store coupé pendant un PDF laissait un ouvrage tronqué | le document est retiré, puis retenté par Dagster |
+| un titre modifié donnait deux parents à ses paragraphes | un seul parent |
+| un document supprimé restait cité, sans moyen simple de l'enlever | `python -m src.oublier_document` le liste et le retire |
+| deux notes de même nom écrasaient leurs images | chacune garde les siennes |
+| un `#` ou un `?` dans le nom d'un PDF rendait ses images introuvables | la clé publiée est juste |
+| un fichier remplacé par une version plus ancienne n'était pas vu | il est réingéré |
+| un document devenu la copie d'un autre gardait son ancien texte | l'ancien texte est retiré |
+| une note vidée donnait un run vert | le run est rouge |
+| `.PDF`, `.htm` et `.markdown` étaient ignorés | ils sont ingérés |
+| des images refusées par le stockage ne se voyaient pas | avertissement et `images_failed` dans le run |
+| les images Docker construites aujourd'hui ne démarraient plus (SQLAlchemy 2.1) ou changeaient de torch | versions épinglées |
+
+Un essai de bout en bout, isolé de la vraie pile, est dans
+[`essai/`](../essai/LISEZMOI.md).
