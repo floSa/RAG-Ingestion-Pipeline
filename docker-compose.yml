@@ -1,12 +1,34 @@
 services:
   # Base Vectorielle (interne uniquement)
   chromadb:
-    image: chromadb/chroma:0.6.3
+    # Figee par empreinte : le tag seul peut etre republie. Meme version que le
+    # client (`src/docling_service/requirements.txt`) et que `rag-agent-chat`.
+    image: chromadb/chroma:1.5.9@sha256:1e0b73a187a28757c572acba508c46f48c9e8b0acaf5c20e6d95cdedce1acdf6
     restart: unless-stopped
+    # Aucune authentification : ne jamais publier ce port. Pour un depannage,
+    # `127.0.0.1:<port>:8000` dans un `docker-compose.override.yml`.
     expose:
       - "8000"
     volumes:
-      - ./Datas/database/chromadb:/chroma/chroma
+      # La 1.x ecrit dans /data. Un autre point de montage demarre une base vide
+      # et perd tout a la recreation du conteneur, sans erreur.
+      # `Datas/database/chromadb` est l'ancien dossier de la 0.6.3 : il n'est
+      # plus monte, il sert au retour arriere (documentation/services/chromadb.md).
+      - ./Datas/database/chromadb-1.x:/data
+    # L'image n'a ni curl, ni wget, ni Python : bash ouvre la connexion lui-meme.
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/8000 &&
+          printf 'GET /api/v2/heartbeat HTTP/1.0\r\n\r\n' >&3 &&
+          grep -q heartbeat <&3
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
     networks:
       - rag_network
 

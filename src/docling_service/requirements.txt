@@ -8,11 +8,9 @@
 # torch/torchvision/torchaudio sont installes a part, depuis l'index CUDA 12.1
 # (voir Dockerfile.docling) : ils n'ont pas de wheel +cu121 sur PyPI.
 #
-# chromadb reste en 0.6.3, comme l'image serveur epinglee dans
-# docker-compose.yml. L'alignement avec rag-agent-chat n'est plus vrai : ce
-# depot-la est passe en 1.5.9. Monter le 0.x -> 1.x ici, c'est changer l'API
-# cliente et l'image serveur ensemble, puis verifier que les collections deja
-# ecrites restent lisibles. C'est un chantier, pas une ligne a bouger.
+# chromadb : meme version que l'image serveur de docker-compose.yml et que
+# rag-agent-chat. Les trois se montent ensemble : un client 0.6.3 echoue face a
+# un serveur 1.5.9.
 
 docling==2.117.0
 docling-core==2.89.0
@@ -26,7 +24,7 @@ requests==2.34.2
 
 minio==7.2.20
 nebula3-python==3.8.3
-chromadb==0.6.3
+chromadb==1.5.9
 
 pymupdf==1.28.0
 sentence-transformers==5.6.1

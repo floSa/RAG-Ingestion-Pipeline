@@ -900,10 +900,10 @@ def _fabriques_de_client(module: Any) -> list[str]:
 
     Regle pour `chromadb` : ses clients sont des fabriques (`HttpClient`,
     `Client`, `PersistentClient`, `EphemeralClient`, `CloudClient`,
-    `AsyncHttpClient`, `AdminClient`) ; les noms en `Client` qui sont des
+    `AsyncHttpClient`, `AdminClient`, `RustClient`) ; les noms en `Client` qui sont des
     classes sont des interfaces abstraites (`ClientAPI`, `AsyncClientCreator`),
-    qu'on n'instancie pas. Mesure du 24 septembre 2026, chromadb 0.6.3 :
-    7 fabriques, 4 interfaces.
+    qu'on n'instancie pas. Mesure du 24 decembre 2026, chromadb 1.5.9 :
+    8 fabriques.
     """
     return sorted(
         nom
@@ -924,9 +924,8 @@ def _classes_de_client(module: Any) -> list[str]:
     La regle est volontairement etroite. `_classes_hors_exception` prendrait
     ici `Collection`, `Settings`, `System`, `GetResult`, dont la lecture a
     besoin, et casserait le harnais. Le suffixe `Client` ne retient que
-    `Client`, `AdminClient` et leur base `SharedSystemClient`. Mesure dans
-    l'image du 24 septembre 2026, chromadb 0.6.3 : 3 classes retenues sur 20
-    noms publics du module.
+    `Client`, `AdminClient` et leur base `SharedSystemClient`. Mesure du
+    24 decembre 2026, chromadb 1.5.9 : 3 classes retenues sur les 25 du module.
     """
     return sorted(
         nom

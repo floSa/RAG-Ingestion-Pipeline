@@ -6,7 +6,7 @@ services:
     container_name: essai-rag-chromadb
     restart: "no"
     mem_limit: 1g
-    volumes: !override [chroma:/chroma/chroma]
+    volumes: !override [chroma:/data]
   metad:
     container_name: essai-rag-metad
     restart: "no"
