@@ -278,9 +278,27 @@ class NebulaWriter:
         return valeur.decode() if isinstance(valeur, bytes) else str(valeur or "")
 
     def delete_document(self, document_key: str) -> None:
-        """Supprime les vertices d'un document (re-ingestion propre)."""
+        """Supprime le sommet d'un document et tous ses elements.
+
+        Les elements sont retires aussi : sans cela, un titre modifie laissait
+        l'ancien titre et son arete, et chaque paragraphe se retrouvait avec
+        deux parents.
+
+        Les niveaux sont supprimes du plus profond au document. Si le graphe
+        tombe au milieu, ce qui reste est encore rattache au document, et la
+        purge suivante le retrouve.
+        """
+        doc_vid = document_vid(document_key)
         with self.session() as session:
-            execute(session, f"DELETE VERTEX {quote(document_vid(document_key))} WITH EDGE;")
+            niveaux = [[doc_vid]]
+            vus = {doc_vid}
+            while niveaux[-1]:
+                enfants = [vid for vid in _enfants(session, niveaux[-1]) if vid not in vus]
+                vus.update(enfants)
+                niveaux.append(enfants)
+            for niveau in reversed(niveaux):
+                for lot in _lots(niveau):
+                    execute(session, f"DELETE VERTEX {', '.join(map(quote, lot))} WITH EDGE;")
 
     # ── Initialisation du schema ─────────────────────────────────────────────
 
@@ -395,6 +413,32 @@ class NebulaWriter:
                         f"(colonnes lues : {lues}). Nebula n'autorise pas une colonne "
                         "supprimee a revenir : ce space doit etre recree."
                     )
+
+
+def _lots(vids: Sequence[str], taille: int = 200) -> Iterator[Sequence[str]]:
+    """Decoupe une liste d'identifiants : une requete nGQL a une taille bornee."""
+    for debut in range(0, len(vids), taille):
+        yield vids[debut : debut + taille]
+
+
+def _enfants(session: Any, vids: Sequence[str]) -> list[str]:
+    """Identifiants des enfants directs d'une liste de sommets, sans doublon.
+
+    Raises:
+        NebulaError: Si la lecture est refusee. La prendre pour « aucun enfant »
+            ferait supprimer le document en laissant ses elements.
+    """
+    enfants: dict[str, None] = {}
+    for lot in _lots(vids):
+        resultat = session.execute(
+            f"GO FROM {', '.join(map(quote, lot))} OVER PARENT_OF YIELD DISTINCT dst(edge) AS vid;"
+        )
+        if not resultat.is_succeeded():
+            raise NebulaError(f"lecture des elements refusee : {resultat.error_msg()}")
+        for ligne in resultat.rows():
+            valeur = ligne.values[0].get_sVal()
+            enfants[valeur.decode() if isinstance(valeur, bytes) else str(valeur)] = None
+    return list(enfants)
 
 
 def execute(session: Any, nql: str, required: bool = True) -> bool:

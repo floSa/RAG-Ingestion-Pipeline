@@ -14,12 +14,13 @@ silence (exigence 3 du contrat).
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import pytest
 
 from src.docling_service.elements import DocumentFacts, DocumentIdentity
-from src.docling_service.nebula import NebulaWriter
+from src.docling_service.nebula import NebulaError, NebulaWriter
 from src.docling_service.ngql import document_vid
 
 # Les deux vrais chemins du corpus qui portent le meme nom de fichier. C'est le
@@ -243,3 +244,74 @@ class TestLaPurgeDUnDocumentViseSaCle:
         )
         assert document_vid(PREFACE_MLOPS.key) in suppressions[0]
         assert document_vid(PREFACE_MLOPS.filename) not in suppressions[0]
+
+
+class _Ligne:
+    def __init__(self, vid: str) -> None:
+        self.values = [self]
+        self._vid = vid
+
+    def get_sVal(self) -> bytes:  # noqa: N802 - nom de l'API nebula3
+        return self._vid.encode()
+
+
+class SessionArbre(SessionEspionne):
+    """Un petit graphe : rend les enfants, et retire les sommets supprimes."""
+
+    def __init__(self, enfants: dict[str, list[str]], lecture_refusee: bool = False) -> None:
+        super().__init__()
+        self.enfants = enfants
+        self.lecture_refusee = lecture_refusee
+        self.supprimes: list[str] = []
+
+    def execute(self, requete: str) -> Any:
+        self.requetes.append(requete)
+        vids = re.findall(r'"([^"]*)"', requete)
+        resultat = ResultatVide()
+        if requete.startswith("GO FROM"):
+            if self.lecture_refusee:
+                resultat.is_succeeded = lambda: False  # type: ignore[method-assign]
+            fils = [f for vid in vids for f in self.enfants.get(vid, [])]
+            resultat.rows = lambda: [_Ligne(f) for f in fils]  # type: ignore[method-assign]
+        elif requete.startswith("DELETE VERTEX"):
+            self.supprimes.extend(vids)
+        return resultat
+
+
+class TestLaPurgeEmporteLesElements:
+    """Purger le seul sommet Document laissait ses elements : apres la
+    modification d'un titre, un paragraphe inchange gardait l'ancien titre pour
+    parent en plus du nouveau, et l'agent lisait l'un ou l'autre."""
+
+    DOC = document_vid(PREFACE_MLOPS.key)
+
+    def test_tous_les_descendants_partent_le_document_en_dernier(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        writer, pool = writer_espionne(monkeypatch)
+        arbre = {self.DOC: ["titre"], "titre": ["p1", "sous-titre"], "sous-titre": ["p2"]}
+        pool.session = SessionArbre(arbre)
+
+        writer.delete_document(PREFACE_MLOPS.key)
+
+        supprimes = pool.session.supprimes
+        assert sorted(supprimes) == sorted([self.DOC, "titre", "p1", "sous-titre", "p2"])
+        assert supprimes[-1] == self.DOC
+        assert supprimes.index("p2") < supprimes.index("sous-titre") < supprimes.index("titre")
+
+    def test_une_boucle_ne_tourne_pas_sans_fin(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        writer, pool = writer_espionne(monkeypatch)
+        pool.session = SessionArbre({self.DOC: ["a"], "a": ["b"], "b": ["a", self.DOC]})
+
+        writer.delete_document(PREFACE_MLOPS.key)
+
+        assert sorted(pool.session.supprimes) == sorted([self.DOC, "a", "b"])
+
+    def test_une_lecture_refusee_ne_supprime_rien(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        writer, pool = writer_espionne(monkeypatch)
+        pool.session = SessionArbre({}, lecture_refusee=True)
+
+        with pytest.raises(NebulaError):
+            writer.delete_document(PREFACE_MLOPS.key)
+
+        assert pool.session.supprimes == []
