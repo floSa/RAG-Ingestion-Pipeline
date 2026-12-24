@@ -1703,3 +1703,14 @@ class TestUnFichierRemplaceParUnePlusAncienneVersionEstVu:
                 assert built.sensor(context).run_requests == []
         finally:
             get_settings.cache_clear()
+
+
+class TestLesImagesPerduesSeVoientDansLeRun:
+    @pytest.mark.parametrize(("perdues", "avertissements"), [(3, 1), (0, 0)])
+    def test_le_compte_est_publie_et_signale(self, perdues, avertissements):
+        contexte = ContexteEspion("mds/note.md")
+
+        _record_metadata(contexte, {"progress": {"elements": 4, "images_failed": perdues}})
+
+        assert contexte.metadonnees["images_failed"] == perdues
+        assert len(contexte.log.avertissements) == avertissements

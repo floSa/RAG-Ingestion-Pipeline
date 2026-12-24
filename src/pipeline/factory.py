@@ -334,8 +334,10 @@ def _build_html_assets(
                 "precleaned_text_chars": report.precleaned_text_chars,
                 "text_ratio": report.text_ratio,
                 "images_exported": exporter.exported if exporter else 0,
+                "images_failed": exporter.failed if exporter else 0,
             }
         )
+        _signaler_les_images_perdues(context, exporter.failed if exporter else 0)
         return str(dest_path)
 
     @asset(
@@ -421,10 +423,21 @@ def _record_metadata(context: AssetExecutionContext, result: dict[str, Any]) -> 
         "failed_batches": len(lots_en_echec),
         "failed_batches_detail": "; ".join(str(lot) for lot in lots_en_echec),
     }
+    metadonnees["images_failed"] = int(progress.get("images_failed") or 0)
+    _signaler_les_images_perdues(context, metadonnees["images_failed"])
     doublon = progress.get("duplicate_of")
     if doublon:
         metadonnees["duplicate_of"] = str(doublon)
     context.add_output_metadata(metadonnees)
+
+
+def _signaler_les_images_perdues(context: AssetExecutionContext, nombre: int) -> None:
+    """Avertit dans le run : le document est indexe, mais sans ces images."""
+    if nombre:
+        context.log.warning(
+            f"{nombre} image(s) non envoyee(s) au stockage objet : le document est indexe "
+            "sans elles. Verifier SeaweedFS, puis reingerer le document"
+        )
 
 
 class CurseurIllisibleError(RuntimeError):

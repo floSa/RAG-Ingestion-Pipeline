@@ -644,3 +644,4 @@ class TestLExporteurDImagesUtiliseLeSiteUniqueDeLUrl:
 
         assert exporteur(b"\x89PNG", "image/png", 0) is None
         assert exporteur.exported == 0
+        assert exporteur.failed == 1

@@ -824,3 +824,32 @@ def test_docling_recoit_toujours_un_fichier_md(tmp_path: Path, nom: str) -> None
     with extraction._prepared_source(note, "md", "mds/note") as (source, _):
         assert source.suffix == ".md"
         assert source.read_text("utf-8") == "Un paragraphe.\n"
+
+
+def test_les_images_refusees_par_le_stockage_sont_comptees_par_document(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """SeaweedFS coupe donnait un run vert et des images absentes, sans un mot."""
+
+    class Coupe:
+        def put_object(self, *_: Any, **__: Any) -> None:
+            raise ConnectionError("stockage coupe")
+
+    image = tmp_path / "image.png"
+    image.write_bytes(b"png")
+    note = tmp_path / "note.md"
+    note.write_text("Texte.", "utf-8")
+
+    def convertir(*_: Any, **__: Any) -> dict[str, Any]:
+        for rang in range(2):
+            assert images.upload_file(image, "mds/note", rang) is None
+        return {"elements": 3}
+
+    monkeypatch.setattr(images, "get_client", lambda: Coupe())
+    monkeypatch.setattr(extraction, "_already_ingested", lambda h, i: "")
+    monkeypatch.setattr(extraction.storage, "forget_document", lambda identity: None)
+    monkeypatch.setattr(extraction, "_extract_flat", convertir)
+
+    # Deux fois : le compte est celui du document, pas celui du service.
+    for _ in range(2):
+        assert extraction.extract(note, source_path="mds/note.md")["images_failed"] == 2

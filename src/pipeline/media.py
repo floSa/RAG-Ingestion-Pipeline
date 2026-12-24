@@ -43,6 +43,7 @@ class ExportateurDImages:
     def __init__(self, doc_key: str) -> None:
         self.doc_key = _sanitize_key(doc_key)
         self.exported = 0
+        self.failed = 0
         self._client: ClientS3 | None = None
 
     def _get_client(self) -> ClientS3:
@@ -69,6 +70,7 @@ class ExportateurDImages:
                 content_type=mime,
             )
         except Exception as exc:
+            self.failed += 1
             print(f"Export d'image vers le stockage objet echoue ({object_name}): {exc}")
             return None
         self.exported += 1

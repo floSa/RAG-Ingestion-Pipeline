@@ -172,6 +172,7 @@ def extract(path: Path, source_path: str = "", report: Reporter = _noop) -> dict
     # moitie faite.
     storage.forget_document(identity)
 
+    refusees = images.envois_en_echec()
     if suffix in PDF_SUFFIXES:
         bilan = _extract_pdf(path, identity, content_hash, report)
     else:
@@ -183,6 +184,7 @@ def extract(path: Path, source_path: str = "", report: Reporter = _noop) -> dict
             )
         bilan = _extract_flat(path, identity, type_file, content_hash, report)
 
+    bilan["images_failed"] = images.envois_en_echec() - refusees
     if bilan.get("elements") == 0:
         raise EmptyDocumentError(
             f"aucun element extrait de {identity.source_path} : fichier vide ou illisible. "

@@ -202,6 +202,26 @@ _CONTENT_TYPES: dict[str, str] = {
 }
 
 
+# Images que le stockage objet a refusees depuis le demarrage du service.
+_envois_en_echec = 0
+
+
+def envois_en_echec() -> int:
+    """Nombre d'images refusees depuis le demarrage du service.
+
+    Une image absente du stockage n'arrete pas l'ingestion : le texte reste
+    utile. `extraction.extract` compare ce compte avant et apres un document,
+    et publie la difference. Le worker est unique, donc rien ne s'y melange.
+    """
+    return _envois_en_echec
+
+
+def _compter_un_echec(object_name: str, exc: Exception) -> None:
+    global _envois_en_echec
+    _envois_en_echec += 1
+    logger.warning("Upload vers le stockage objet echoue (%s) : %s", object_name, exc)
+
+
 def sanitize_key(value: str) -> str:
     """Rend un chemin utilisable comme prefixe d'objet dans le bucket."""
     return re.sub(r"[^A-Za-z0-9/_.-]+", "_", value).strip("/_")
@@ -245,7 +265,7 @@ def upload_file(source: Path, doc_key: str, index: int) -> str | None:
             content_type=_CONTENT_TYPES.get(extension, "application/octet-stream"),
         )
     except Exception as exc:
-        logger.warning("Upload vers le stockage objet echoue (%s) : %s", object_name, exc)
+        _compter_un_echec(object_name, exc)
         return None
 
     return object_url(object_name)
@@ -307,7 +327,7 @@ def crop_and_upload(
             content_type="image/png",
         )
     except Exception as exc:
-        logger.warning("Upload vers le stockage objet echoue (%s) : %s", object_name, exc)
+        _compter_un_echec(object_name, exc)
         return None
 
     return object_url(object_name)
