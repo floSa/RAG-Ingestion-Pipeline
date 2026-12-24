@@ -9,12 +9,14 @@ import os
 from contextlib import contextmanager
 from pathlib import Path
 
+import pytest
 from dagster import (
     AssetKey,
     DagsterInstance,
     DagsterRunStatus,
     DefaultSensorStatus,
     Definitions,
+    Failure,
     SensorEvaluationContext,
     SensorResult,
     SkipReason,
@@ -26,6 +28,7 @@ from dagster._core.test_utils import create_run_for_test
 
 from src.docling_service.elements import cleaned_path, cleaned_root
 from src.docling_service.jobs import Job
+from src.pipeline import factory
 from src.pipeline.factory import (
     PREFIXE_REINGESTION,
     CurseurIllisibleError,
@@ -1642,3 +1645,25 @@ class TestLaDocumentationNommeLeGesteQuExisteVraiment:
         ]
 
         assert not manquants, f"capteurs absents du README : {manquants}"
+
+
+class TestUnEchecNEstRetenteQueSiLeStoreEstEnCause:
+    """Le service dit si la panne vient d'un store ; Dagster ne retente que la."""
+
+    @pytest.mark.parametrize(("snapshot", "attendu"), [({"retryable": True}, True), ({}, False)])
+    def test_la_reprise_suit_le_service(self, monkeypatch, snapshot, attendu):
+        class Reponse:
+            status_code = 200
+
+            def raise_for_status(self) -> None:
+                return None
+
+            def json(self) -> dict[str, object]:
+                return {"status": "failed", "error": "x", "progress": {}, **snapshot}
+
+        monkeypatch.setattr(factory.requests, "get", lambda *a, **k: Reponse())
+
+        with pytest.raises(Failure) as leve:
+            factory._await_job(ContexteEspion("pdfs/a.pdf"), "http://docling", "j1")
+
+        assert leve.value.allow_retries is attendu

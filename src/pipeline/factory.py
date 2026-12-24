@@ -274,10 +274,11 @@ def _await_job(context: AssetExecutionContext, base_url: str, job_id: str) -> di
         if status == "failed":
             # Echec propre au document (page illisible, format inattendu) :
             # inutile de reconvertir plusieurs centaines de pages pour obtenir
-            # la meme erreur. On coupe court aux reprises.
+            # la meme erreur. On coupe court aux reprises, sauf si le service
+            # dit que la panne vient d'un store (`retryable`).
             raise Failure(
                 description=f"Extraction en echec : {snapshot.get('error')}",
-                allow_retries=False,
+                allow_retries=bool(snapshot.get("retryable", False)),
             )
 
         if time.monotonic() > deadline:

@@ -177,3 +177,27 @@ class TestContexteDeSoumission:
         queue = JobQueue(lambda path, job: None)
         job = queue.submit("/a.pdf")
         assert job.snapshot()["progress"] == {}
+
+
+class TestUnePanneDeStoreSeRetente:
+    """Dagster ne reconvertit pas un document illisible, mais doit retenter un
+    document que seule une panne de store a fait echouer."""
+
+    def test_le_snapshot_distingue_les_deux_echecs(self):
+        class PanneDeStoreError(RuntimeError):
+            retryable = True
+
+        def handler(path, job):
+            raise (
+                PanneDeStoreError("store coupe")
+                if path == "/store.pdf"
+                else ValueError("illisible")
+            )
+
+        queue = JobQueue(handler)
+        queue.start()
+        store, document = queue.submit("/store.pdf"), queue.submit("/document.pdf")
+
+        assert _wait_for(lambda: store.status == FAILED and document.status == FAILED)
+        assert store.snapshot()["retryable"] is True
+        assert document.snapshot()["retryable"] is False

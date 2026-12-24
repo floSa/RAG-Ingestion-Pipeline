@@ -19,7 +19,20 @@ from src.pipeline.schemas import DocumentElement
 logger = logging.getLogger(__name__)
 
 
-class PurgeIncompleteError(RuntimeError):
+class StoreError(RuntimeError):
+    """Un store a refuse une operation : la panne vient du store, pas du document.
+
+    `jobs.JobQueue` publie `retryable` et Dagster retente alors le document.
+    """
+
+    retryable = True
+
+
+class EcritureInterrompueError(StoreError):
+    """Un store a refuse un lot, alors que des lots precedents etaient ecrits."""
+
+
+class PurgeIncompleteError(StoreError):
     """Au moins un store n'a pas pu etre purge d'un document.
 
     Elle doit etre bruyante : une purge partielle laisse la moitie d'un document
@@ -35,14 +48,15 @@ def forget_document(identity: DocumentIdentity) -> None:
     graphe seul laisserait les vecteurs en orphelins, et l'agent servirait des
     passages dont aucun sommet ne repond — sans qu'aucune erreur ne le signale.
 
-    Deux appelants, et un seul mecanisme (registre 4.1 et 4.2) :
+    Un seul mecanisme (registre 4.1 et 4.2), et ses principaux appelants :
 
     - **avant de reecrire un document** : les identifiants derivent du texte, donc
       un texte modifie produit de nouveaux identifiants et les anciens
       survivraient. Le capteur declenchant sur ``mtime``, c'est le cas nominal ;
     - **apres l'echec d'un lot PDF** : sans cette purge, l'ouvrage reste dans
       l'index, tronque, sur une partition en echec — et `verify_contract` ne peut pas
-      le voir, les `element_id` ecrits etant valides.
+      le voir, les `element_id` ecrits etant valides ;
+    - **apres le refus d'un lot par un store**, pour la meme raison (`persist`).
 
     Les deux purges sont tentees meme si la premiere echoue : s'arreter au premier
     echec laisserait precisement l'etat mixte a eviter.
@@ -110,6 +124,9 @@ def persist(
 ) -> int:
     """Ecrit un lot d'elements dans NebulaGraph puis ChromaDB.
 
+    Si l'un des deux refuse le lot, tout le document est retire : un PDF est
+    ecrit lot par lot, et les lots precedents laisseraient un ouvrage tronque.
+
     Args:
         elements: Elements a persister.
         identity: Identite du document (chemin, ouvrage, nom).
@@ -121,12 +138,27 @@ def persist(
         Nombre de chunks ecrits dans ChromaDB.
 
     Raises:
-        NebulaError: Si l'ecriture du graphe echoue.
-        Exception: Si l'encodage ou l'ecriture vectorielle echoue.
+        pydantic.ValidationError: Si un element ne respecte pas le schema.
+        EcritureInterrompueError: Si l'ecriture du graphe, l'encodage ou
+            l'ecriture vectorielle echoue. Dagster retente le document.
     """
     if not elements:
         return 0
 
     validate_elements(elements)
-    get_writer().write_elements(elements, identity, facts)
-    return vectors.write_elements(elements, identity, facts, document)
+    try:
+        get_writer().write_elements(elements, identity, facts)
+        return vectors.write_elements(elements, identity, facts, document)
+    except Exception as exc:
+        # Exception large voulue : chaque store leve ses propres types, et tous
+        # demandent la meme chose, retirer le document.
+        try:
+            forget_document(identity)
+            suite = "le document partiel a ete retire des stores"
+        except PurgeIncompleteError as purge:
+            # Le store est encore coupe. La reprise commence par purger : c'est
+            # elle qui retirera le reste.
+            suite = f"ET LE DOCUMENT PARTIEL N'A PAS PU ETRE RETIRE ({purge})"
+        raise EcritureInterrompueError(
+            f"ecriture interrompue ({type(exc).__name__}: {exc}) ; {suite}"
+        ) from exc

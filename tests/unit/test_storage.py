@@ -135,3 +135,86 @@ class TestLaPurgeToucheLesDeuxStores:
         """Contre-epreuve des tests d'echec : une purge qui leverait toujours
         les passerait."""
         storage.forget_document(IDENTITE)
+
+
+class TestUnStoreCoupeEnPleinDocumentNeLaisseRien:
+    """Un PDF est ecrit lot par lot. Un store qui tombe au lot 3 laissait les lots
+    1 et 2 dans l'index : un ouvrage tronque, que personne ne retentait."""
+
+    ELEMENT: dict[str, Any] = {
+        "id": "0123456789",
+        "label": "text",
+        "page_no": 1,
+        "text": "Un paragraphe.",
+        "media_url": "",
+        "object_key": "",
+        "depth": 1,
+        "order": 0,
+        "reference_id": "DOC",
+    }
+
+    @pytest.fixture(autouse=True)
+    def _sans_schema(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(storage, "validate_elements", lambda elements: None)
+
+    def _persister(self) -> int:
+        return storage.persist([self.ELEMENT], IDENTITE, None)  # type: ignore[arg-type]
+
+    @pytest.mark.parametrize("store", ["graphe", "vecteurs"])
+    def test_le_document_est_retire_et_la_panne_est_retentable(
+        self,
+        stores_espionnes: tuple[EcrivainEspion, list[Any]],
+        monkeypatch: pytest.MonkeyPatch,
+        store: str,
+    ) -> None:
+        ecrivain, purges = stores_espionnes
+
+        def ecrire(nom: str) -> Any:
+            def _ecrire(*_: Any) -> int:
+                if nom == store:
+                    raise ConnectionError(f"{nom} injoignable")
+                return 1
+
+            return _ecrire
+
+        monkeypatch.setattr(ecrivain, "write_elements", ecrire("graphe"), raising=False)
+        monkeypatch.setattr(storage.vectors, "write_elements", ecrire("vecteurs"))
+
+        with pytest.raises(storage.EcritureInterrompueError) as leve:
+            self._persister()
+
+        assert ecrivain.purges == [IDENTITE.key]
+        assert purges == [IDENTITE]
+        assert leve.value.retryable
+        assert f"{store} injoignable" in str(leve.value)
+
+    def test_une_purge_impossible_est_dite_sans_cacher_la_cause(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        class Casse:
+            def write_elements(self, *_: Any) -> None:
+                raise ConnectionError("graphd coupe")
+
+            def delete_document(self, document_key: str) -> None:
+                raise ConnectionError("purge refusee")
+
+        monkeypatch.setattr(storage, "get_writer", lambda: Casse())
+        monkeypatch.setattr(storage.vectors, "delete_document", lambda identity: 0)
+
+        with pytest.raises(storage.EcritureInterrompueError) as leve:
+            self._persister()
+
+        assert "graphd coupe" in str(leve.value)
+        assert "N'A PAS PU" in str(leve.value) and "purge refusee" in str(leve.value)
+
+    def test_une_ecriture_reussie_ne_retire_rien(
+        self,
+        stores_espionnes: tuple[EcrivainEspion, list[Any]],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        ecrivain, purges = stores_espionnes
+        monkeypatch.setattr(ecrivain, "write_elements", lambda *_: None, raising=False)
+        monkeypatch.setattr(storage.vectors, "write_elements", lambda *_: 3)
+
+        assert self._persister() == 3
+        assert ecrivain.purges == [] and purges == []

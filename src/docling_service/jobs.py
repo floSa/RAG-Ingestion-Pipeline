@@ -46,6 +46,8 @@ class Job:
     filepath: str
     status: str = PENDING
     error: str | None = None
+    # Vrai si la panne vient d'un store et non du document : une reprise a un sens.
+    retryable: bool = False
     progress: dict[str, Any] = field(default_factory=dict)
     submitted_at: float = field(default_factory=time.time)
     started_at: float | None = None
@@ -66,6 +68,7 @@ class Job:
                 "filepath": self.filepath,
                 "status": self.status,
                 "error": self.error,
+                "retryable": self.retryable,
                 "progress": dict(self.progress),
                 "elapsed_seconds": round(elapsed, 1),
             }
@@ -186,8 +189,10 @@ class JobQueue:
         try:
             self._handler(job.filepath, job)
         except Exception as exc:
-            job.status = FAILED
+            # Avant le statut : un client qui lit « failed » doit lire la cause.
             job.error = f"{type(exc).__name__}: {exc}"
+            job.retryable = bool(getattr(exc, "retryable", False))
+            job.status = FAILED
             logger.exception("Job %s en echec : %s", job.id, job.filepath)
         else:
             job.status = SUCCESS
