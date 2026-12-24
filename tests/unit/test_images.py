@@ -34,11 +34,13 @@ SITE_UNIQUE = "src/docling_service/images.py"
 class TestLaCleEstLInverseExactDeLAdresse:
     """`object_key(object_url(cle)) == cle`, y compris sur ce que le corpus porte."""
 
-    # Les cles telles que la production les emet. `sanitize_key` les borne a
-    # `[A-Za-z0-9/_.-]`, et les trois formes ci-dessous sont celles des trois
-    # chemins d'image : crop PDF, image Markdown, image de capture HTML.
+    # Les cles telles que la production les emet, une par chemin d'image : crop
+    # PDF, image Markdown, image de capture HTML. Le crop PDF porte le nom du
+    # fichier tel quel, avec les `#` et les `?` qu'une adresse web couperait.
     CLES = (
         "images/docling_paper/bcbe047fc2_table.png",
+        "images/C# avance/bcbe047fc2_table.png",
+        "images/Pourquoi le RAG ?/bcbe047fc2_picture.png",
         "images/md/notes/Un_titre/0003_photo.jpg",
         "images/html/htms/MLOps_with_Databricks/Preface/img_0000.png",
     )

@@ -23,7 +23,6 @@ import threading
 import time
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
 
 from minio import Minio
 
@@ -173,10 +172,9 @@ def object_key(url: str) -> str:
 
     C'est l'inverse exact de :func:`object_url`, qui concatene sans encoder.
     Retrouver la cle, c'est retirer le schema, l'hote et le premier segment (le
-    bucket), sans rien decoder. Un ``unquote`` rendrait une cle differente de
-    celle passee a ``put_object`` des qu'un nom porterait un ``%``, et
-    `stat_object` rendrait alors 404. `sanitize_key` borne aujourd'hui les cles
-    a ``[A-Za-z0-9/_.-]``, donc le cas ne se presente pas encore.
+    bucket), sans rien decoder ni analyser. La cle d'une image de PDF porte le
+    nom du fichier tel quel : ``urlsplit`` couperait « C# avance » au ``#``, et
+    un ``unquote`` changerait un ``%``. `stat_object` rendrait alors 404.
 
     Args:
         url: Adresse produite par :func:`object_url`, ou chaine vide.
@@ -188,9 +186,8 @@ def object_key(url: str) -> str:
     """
     if not url:
         return ""
-    chemin = urlsplit(url).path.lstrip("/")
-    _bucket, separateur, cle = chemin.partition("/")
-    return cle if separateur else ""
+    _hote, _, chemin = url.partition("://")[2].partition("/")
+    return chemin.partition("/")[2]
 
 
 _CONTENT_TYPES: dict[str, str] = {
