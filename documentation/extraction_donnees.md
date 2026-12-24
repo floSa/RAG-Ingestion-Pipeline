@@ -493,6 +493,10 @@ Durée par page sur processeur (4 fils), sans l'écriture dans les stores :
 | vrai livre entier, 71 pages, 3 tableaux | 0,64 s | 0,69 s | non mesuré |
 | vrai livre entier, 280 pages, 26 tableaux | 0,69 s | 0,70 s | non mesuré |
 
+Essai de bout en bout le 25 décembre 2026, avec la pile de `essai/` et ce PDF
+fictif : les passages lus dans ChromaDB ont leurs cellules séparées, et
+`verify_contract` finit par « Contrat respecte. » (68 passages).
+
 Sur ces deux livres entiers, soit 351 pages, le surcoût total est d'environ
 7 secondes sur 4 minutes. La mémoire du processus monte d'environ 0,3 Go. Les
 pages web ne passent pas par ce modèle ; sur 11 pages web à tableaux, les
