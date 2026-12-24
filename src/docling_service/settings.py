@@ -30,6 +30,9 @@ class DoclingSettings(ReglagesDuStockageObjet):
 
     chroma_host: str = "chromadb"
     chroma_port: int = 8000
+    # Dossier de donnees de ChromaDB 0.6.3, que la 1.x ne lit plus. Il sert a
+    # prevenir (`vectors.ancienne_base_oubliee`) et a la recopie.
+    chroma_ancien_dossier: str = "/opt/dagster/app/Datas/database/chromadb"
 
     # Le defaut est le modele du contrat, sans litteral en double. La seule
     # divergence possible vient de l'environnement, que verify_model_name()

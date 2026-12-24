@@ -349,7 +349,7 @@ def main() -> None:
     from src.docling_service.chunking import sans_chemin_de_titres
     from src.docling_service.embedding import index_model_gap
     from src.docling_service.settings import get_settings
-    from src.docling_service.vectors import COLLECTION_NAME
+    from src.docling_service.vectors import COLLECTION_NAME, ancienne_base_oubliee
     from src.pipeline.schemas import ChunkMetadata
 
     settings = get_settings()
@@ -371,6 +371,7 @@ def main() -> None:
             "usuelles : purge sans reingestion, ingestion en echec, ou nom de "
             "collection errone."
         )
+        print(ancienne_base_oubliee(client))
         sys.exit(1)
 
     anomalies: list[str] = []

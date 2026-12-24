@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import logging
 import threading
+import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -22,7 +23,7 @@ from typing import Any
 
 from fastapi import FastAPI, HTTPException
 
-from src.docling_service import extraction, images
+from src.docling_service import extraction, images, vectors
 from src.docling_service.embedding import get_embedding_model, verify_model_name
 from src.docling_service.jobs import Job, JobQueue
 from src.docling_service.nebula import get_writer
@@ -77,6 +78,26 @@ def _init_objects() -> None:
     _readiness["objects_ready"] = images.ensure_bucket()
 
 
+def _verifier_l_index() -> None:
+    """Previent si l'index est vide alors qu'une ancienne base attend d'etre reprise.
+
+    ChromaDB peut demarrer apres ce service : quelques essais, puis un
+    avertissement. Un index vide n'empeche pas le service d'etre pret, puisque
+    c'est lui qui le remplit.
+    """
+    for _ in range(12):
+        try:
+            message = vectors.ancienne_base_oubliee()
+        except Exception as exc:
+            echec = exc
+            time.sleep(5)
+            continue
+        if message:
+            logger.warning(message)
+        return
+    logger.warning("ChromaDB injoignable, index non verifie au demarrage : %s", echec)
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     """Demarre le worker et lance les initialisations en arriere-plan.
@@ -92,7 +113,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     """
     verify_model_name(get_settings().embedding_model_name)
     queue.start()
-    for target in (_init_graph, _init_objects, _warm_up):
+    for target in (_init_graph, _init_objects, _warm_up, _verifier_l_index):
         threading.Thread(target=target, name=target.__name__, daemon=True).start()
     yield
 

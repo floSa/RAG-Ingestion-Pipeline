@@ -20,6 +20,7 @@ import logging
 import threading
 from collections.abc import Sequence
 from functools import lru_cache
+from pathlib import Path
 from typing import Any
 
 from src.docling_service import chunking
@@ -67,6 +68,36 @@ def get_collection() -> Any:
             _inscrire_le_modele(_collection, settings.embedding_model_name)
             _signaler_les_anciens_passages(_collection)
         return _collection
+
+
+def ancienne_base_oubliee(client: Any = None) -> str:
+    """Dit si la base est vide alors que l'ancien dossier de la 0.6.3 existe.
+
+    Sans ce message, la montee de version ressemble a une perte de donnees : la
+    pile demarre, tout est vert, et l'agent ne trouve plus rien.
+
+    Args:
+        client: Client ChromaDB. Ouvert au besoin.
+
+    Returns:
+        Le message a afficher, ou une chaine vide s'il n'y a rien a dire.
+    """
+    settings = get_settings()
+    ancien = Path(settings.chroma_ancien_dossier)
+    if not (ancien / "chroma.sqlite3").is_file():
+        return ""
+    if client is None:
+        import chromadb
+
+        client = chromadb.HttpClient(host=settings.chroma_host, port=settings.chroma_port)
+    # Les collections sont listees et non ouvertes : la garde ne cree rien.
+    if any(collection.count() for collection in client.list_collections()):
+        return ""
+    return (
+        f"L'index vectoriel est VIDE, mais l'ancienne base ChromaDB 0.6.3 est toujours dans "
+        f"{ancien}. Rien n'est perdu : reingerer les documents, ou recopier l'ancienne base "
+        "(documentation/services/chromadb.md)."
+    )
 
 
 def _signaler_les_anciens_passages(collection: Any) -> None:
