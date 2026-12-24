@@ -397,12 +397,13 @@ texte **envoyé au modèle d'embedding**, sans coût de calcul
 « Recolte », rien ne disait de quel légume il s'agissait.
 
 Mesuré le 24 décembre 2026. Le gain n'apparaît que si l'agent donne aussi ce
-chemin à son reclasseur :
+chemin à son reclasseur et à sa recherche par mots :
 
 | Bon passage en tête | Avant | Vecteur seul | Vecteur et agent |
 |---|---|---|---|
 | 13 questions d'essai posées 3 fois à l'agent (réponses justes) | 36 / 39 | 36 / 39 | 39 / 39 |
-| 150 questions sur 9 807 passages de vrais livres, après reclassement | 124 | 124 | 120 (dans les 3 premiers : 133 partout) |
+| 150 questions sur 9 807 passages de vrais livres, après reclassement | 124 | 124 | 121 |
+| les mêmes, bon passage dans les 3 premiers | 133 | 133 | 134 |
 
 Le prix : le chemin allonge le texte encodé. Sur ces livres, 9,0 % des passages
 dépassent la fenêtre du modèle au lieu de 2,3 %, de quelques tokens chacun.
