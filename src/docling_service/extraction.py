@@ -145,6 +145,10 @@ def extract(path: Path, source_path: str = "", report: Reporter = _noop) -> dict
     deja_ingere = _already_ingested(content_hash, identity)
     if deja_ingere:
         logger.info("[%s] doublon exact de %s : ignore", identity.filename, deja_ingere)
+        # Ce chemin a pu etre ingere avec un autre contenu : l'y laisser ferait
+        # servir un texte que le fichier ne porte plus. L'original n'est pas
+        # touche, `find_duplicate` ne rend jamais le document courant.
+        storage.forget_document(identity)
         report(duplicate_of=deja_ingere)
         return {
             "elements": 0,
@@ -158,9 +162,6 @@ def extract(path: Path, source_path: str = "", report: Reporter = _noop) -> dict
     # identifiants derivent du texte, donc un texte modifie produit de nouveaux
     # identifiants et `upsert` laisserait les anciens en orphelins dans les deux
     # stores. Le capteur declenchant sur `mtime`, c'est le cas nominal.
-    #
-    # La purge vient apres le controle de doublon : un doublon exact sort plus
-    # haut sans rien toucher.
     #
     # Elle leve si un store resiste : ne pas reecrire par-dessus une purge a
     # moitie faite.

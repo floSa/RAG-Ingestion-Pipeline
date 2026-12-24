@@ -99,14 +99,13 @@ class TestUnDocumentEstOublieAvantDEtreReecrit:
             "detruirait ce qu'on vient d'ecrire"
         )
 
-    def test_un_doublon_exact_n_oublie_rien(
+    def test_un_doublon_exact_oublie_son_ancien_contenu_et_rien_d_autre(
         self, tmp_path: Path, fichier_html: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """L'ordre des deux controles : le doublon avant la purge.
+        """Un fichier qui devient la copie d'un autre ne garde pas son ancien texte.
 
-        Un doublon exact sort avant la purge : reingerer un fichier inchange ne
-        doit rien detruire. Une purge placee avant le controle de doublon ferait
-        echouer ce test : le doublon serait detruit sans etre reecrit.
+        Le document retire est celui du chemin courant, jamais l'original, et
+        rien n'est converti.
         """
         oublies: list[DocumentIdentity] = []
 
@@ -120,7 +119,7 @@ class TestUnDocumentEstOublieAvantDEtreReecrit:
             fichier_html, source_path="htms/MLOps with Databricks/Preface.html"
         )
 
-        assert oublies == [], "un doublon exact ne doit rien purger"
+        assert [i.key for i in oublies] == ["htms/MLOps with Databricks/Preface"]
         assert bilan["duplicate_of"] == "htms/autre/Preface.html"
 
     def test_une_purge_impossible_empeche_la_reecriture(
