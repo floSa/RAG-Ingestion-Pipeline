@@ -331,6 +331,14 @@ class TestChunkCountNeMentPlus:
 
         assert ids == [], f"un fragment isole de 2 caracteres ne doit pas etre indexe : {textes}"
 
+    def test_la_balise_d_image_ne_sort_pas_dans_le_texte(self, monkeypatch):
+        """Vu dans une citation : « ⟦IMG:0000⟧ La serre »."""
+        _, textes, _ = self._construire(
+            monkeypatch, ["La serre abrite les semis.\n⟦IMG:0000⟧ La serre\n⟦IMG:0012⟧ Plan"]
+        )
+
+        assert textes == ["La serre abrite les semis.\nLa serre\nPlan"]
+
     def test_un_chunk_seul_sans_caractere_alphanumerique_reste_ecarte(self, monkeypatch):
         """Le second temoin : `has_content` garde son sens sur un chunk autonome."""
         ids, textes, metas = self._construire(monkeypatch, ["|---|---|" * 10])

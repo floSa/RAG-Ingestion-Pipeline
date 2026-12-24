@@ -53,6 +53,9 @@ _STANDARD_IMAGE = re.compile(r"!\[([^\]]*)\]\(\s*<?([^)>\s]+)>?(?:\s+\"[^\"]*\")
 # adjacente, et la section qui la contient reste la sienne.
 IMAGE_MARKER = re.compile(r"^⟦IMG:(\d{4})⟧\s*(.*)$")
 
+# La meme balise, ou qu'elle soit : le decoupeur l'inclut dans le texte des chunks.
+_MARKER_ANYWHERE = re.compile(r"⟦IMG:\d{4,}⟧[ \t]*")
+
 _BLOCK_STARTERS = (
     _HEADING,
     _LIST,
@@ -83,6 +86,15 @@ class ImageReference:
     def marker(self) -> str:
         """Balise substituee a ce lien dans le document."""
         return f"⟦IMG:{self.index:04d}⟧"
+
+
+def strip_image_markers(text: str) -> str:
+    """Retire les balises d'image d'un texte, en gardant leur legende.
+
+    La balise a fini son role une fois l'element image reconnu par
+    ``extraction``. Le lien vers l'image est porte par l'element, pas par elle.
+    """
+    return _MARKER_ANYWHERE.sub("", text)
 
 
 def _walk_lines(text: str) -> Iterator[tuple[str, bool]]:

@@ -31,6 +31,7 @@ from src.docling_service.embedding import (
     canonical_name,
     get_embedding_model,
 )
+from src.docling_service.markdown import strip_image_markers
 from src.docling_service.settings import get_settings
 from src.pipeline.schemas import ChunkMetadata
 
@@ -199,7 +200,9 @@ def build_chunks(
     metadatas: list[dict[str, Any]] = []
 
     for morceau, ancre, refs_du_chunk in zip(morceaux, ancres, refs, strict=True):
-        texte = morceau.text.strip()
+        # Sans la balise interne : elle sortirait dans les citations, et le
+        # modele d'embedding la lirait.
+        texte = strip_image_markers(morceau.text).strip()
         # Un chunk sans ancre connue serait rattache au hasard. Il ne troue aucun
         # compte : `resolve_anchors` ne compte que les chunks dont l'ancre est
         # connue, donc `chunk_count` l'ignore aussi.
