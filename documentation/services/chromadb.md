@@ -26,6 +26,8 @@ Ses métadonnées de collection portent la clé `embedding_model` : le modèle q
 
 `./Datas/database/chromadb:/chroma/chroma`
 
+**Les collections supprimées y restent.** ChromaDB 0.6.3 ne retire pas les lignes d'une collection supprimée de `chroma.sqlite3`, ni son dossier d'index (reproduit le 24 décembre 2026 : 5 suppressions de 2 000 passages, 10 000 lignes orphelines). Les réponses n'en souffrent pas, seul le disque grossit. La commande officielle `chroma utils vacuum` ne les retire pas non plus (même essai : 10 000 lignes avant, 10 000 après). Seul remède sûr : profiter d'une réingestion complète pour repartir d'un dossier `Datas/database/chromadb` vide, service arrêté.
+
 ## Variables consommées
 
 Le conteneur n'en lit aucune. Les clients lisent `CHROMA_HOST` (défaut `chromadb`) et `CHROMA_PORT` (défaut `8000`) dans `src/docling_service/settings.py`, et `EMBEDDING_MODEL_NAME` pour le modèle. Rôle : [livraison.md §2.2](../livraison.md#22-le-env--toutes-les-variables).
