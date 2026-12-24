@@ -254,6 +254,9 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.docling
+      args:
+        # `cpu` pour une image sans CUDA ; le defaut sert aussi le mode GPU.
+        TORCH_VARIANT: ${TORCH_VARIANT:-cu121}
     container_name: rag_assistant-docling-service-1
     restart: always
     expose:

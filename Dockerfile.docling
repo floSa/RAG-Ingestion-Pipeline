@@ -13,9 +13,12 @@ RUN pip install --no-cache-dir --upgrade pip
 
 # torch depuis l'index CUDA 12.1 : les wheels +cu121 n'existent pas sur PyPI.
 # 2.5.1 est la derniere version publiee sur cet index.
+# TORCH_VARIANT=cpu construit une image bien plus legere, sans CUDA, pour une
+# machine sans carte. Le defaut garde l'image utilisable en mode GPU.
+ARG TORCH_VARIANT=cu121
 RUN pip install --no-cache-dir \
     torch==2.5.1 torchvision==0.20.1 torchaudio==2.5.1 \
-    --index-url https://download.pytorch.org/whl/cu121
+    --index-url https://download.pytorch.org/whl/${TORCH_VARIANT}
 
 # requirements.txt est la source de verite des versions du service : elle est
 # epinglee, et c'est elle qu'analyse `make audit`.
