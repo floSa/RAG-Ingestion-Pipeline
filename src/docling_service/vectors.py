@@ -186,6 +186,10 @@ def get_chunker() -> Any:
     140, 149) et de la fenetre de **128** tokens ; les autres documents y
     renvoient.
 
+    Ces nombres datent d'avant le 24 decembre 2026. Depuis, une table trop
+    longue est coupee entre deux valeurs (``repeat_table_header=False``) : ils
+    sont a remesurer par ``index_report`` apres la reingestion.
+
     La fenetre n'est pas un reglage : c'est ``modele.max_seq_length``, lu a
     l'execution sur le modele du contrat (registre 5.1).
 
@@ -200,8 +204,14 @@ def get_chunker() -> Any:
     modele = get_embedding_model()
     limite = int(modele.max_seq_length)
     logger.info("Decoupeur Docling : fenetre de %d tokens", limite)
+    # `repeat_table_header=False` : par defaut, une table plus longue que la
+    # fenetre passe par un decoupeur ligne a ligne qui perd les retours a la
+    # ligne et recolle les cellules (« TGBTOrgane de separation »), ou coupe au
+    # milieu d'une valeur. Rien n'est perdu a s'en passer : une table est ecrite
+    # « ligne, colonne = valeur », chaque valeur porte deja son en-tete.
     return HybridChunker(
-        tokenizer=HuggingFaceTokenizer(tokenizer=modele.tokenizer, max_tokens=limite)
+        tokenizer=HuggingFaceTokenizer(tokenizer=modele.tokenizer, max_tokens=limite),
+        repeat_table_header=False,
     )
 
 

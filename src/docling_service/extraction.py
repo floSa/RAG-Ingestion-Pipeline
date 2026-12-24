@@ -107,17 +107,28 @@ def get_converter(ocr: bool = False) -> DocumentConverter:
         pour ne pas recharger les modeles a chaque bascule.
     """
     from docling.datamodel.base_models import InputFormat
-    from docling.datamodel.pipeline_options import PdfPipelineOptions
+    from docling.datamodel.pipeline_options import (
+        PdfPipelineOptions,
+        TableFormerMode,
+        TableStructureOptions,
+    )
     from docling.document_converter import DocumentConverter, PdfFormatOption
 
     logger.info("Chargement des modeles Docling (ocr=%s)...", ocr)
-    # Docling active l'OCR et la reconstruction de structure des tables par
-    # defaut : sur un livre de plusieurs centaines de pages, cela multiplie le
-    # temps de conversion. Les tables sont de toute facon croppees en image.
+    # Docling active l'OCR par defaut : sur un livre de plusieurs centaines de
+    # pages, cela multiplie le temps de conversion.
+    # La structure des tables est lue, en mode rapide. Sans elle, une table n'a
+    # qu'une seule cellule, le passage ne dit plus a quelle ligne ni a quelle
+    # colonne appartient une valeur, et chaque cellule devient en plus un
+    # element isole du graphe. Mesures : documentation/extraction_donnees.md.
     # La cle est InputFormat.PDF et non "pdf" : les deux fonctionnent
     # aujourd'hui, mais une cle non reconnue ferait retomber silencieusement
     # sur les defauts, sans autre symptome qu'une lenteur inexpliquee.
-    options = PdfPipelineOptions(do_ocr=ocr, do_table_structure=False)
+    options = PdfPipelineOptions(
+        do_ocr=ocr,
+        do_table_structure=True,
+        table_structure_options=TableStructureOptions(mode=TableFormerMode.FAST),
+    )
     return DocumentConverter(
         format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=options)}
     )
