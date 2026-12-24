@@ -78,7 +78,7 @@ def forget_document(identity: DocumentIdentity) -> None:
         # graphd leve `NebulaError`, et son pool leve ses propres types de
         # transport avant d'y arriver. L'echec n'est pas avale : il est nomme
         # et il fait lever plus bas.
-        echecs.append(f"NebulaGraph ({exc})")
+        echecs.append(f"NebulaGraph ({type(exc).__name__}: {exc})")
 
     try:
         retires = vectors.delete_document(identity)
@@ -86,7 +86,7 @@ def forget_document(identity: DocumentIdentity) -> None:
         # Exception large voulue, meme motif : le bilan doit se former meme si ChromaDB
         # est a terre. `chromadb` leve selon la couche qui echoue — HTTP,
         # protocole, collection absente — sans base commune utile.
-        echecs.append(f"ChromaDB ({exc})")
+        echecs.append(f"ChromaDB ({type(exc).__name__}: {exc})")
     else:
         logger.info("Oubli de %s : %d chunks retires", identity.source_path, retires)
 

@@ -315,3 +315,43 @@ class TestLaPurgeEmporteLesElements:
             writer.delete_document(PREFACE_MLOPS.key)
 
         assert pool.session.supprimes == []
+
+
+class TestUnPoolMortEstRouvert:
+    """Observe sur la pile d'essai le 24 decembre 2026 : apres un arret de graphd,
+    le pool repondait « No available server » alors que graphd etait revenu."""
+
+    def test_la_session_suivante_passe_par_un_pool_neuf(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        class PoolMort:
+            ferme = False
+
+            def get_session(self, *_: Any) -> Any:
+                raise ConnectionError("No available server")
+
+            def close(self) -> None:
+                self.ferme = True
+
+        mort, neuf = PoolMort(), PoolEspion()
+        writer = NebulaWriter()
+        writer._pool = mort  # type: ignore[assignment]
+        monkeypatch.setattr(writer, "_connect", lambda *_: neuf)
+
+        with writer.session() as session:
+            session.execute("SHOW SPACES;")
+
+        assert mort.ferme
+        assert neuf.session.requetes[-1] == "SHOW SPACES;"
+
+    def test_un_refus_de_graphd_ne_rouvre_rien(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """`USE` refuse : le space manque, et un pool neuf n'y changerait rien."""
+        writer, pool = writer_espionne(monkeypatch)
+        ouvertures: list[int] = []
+        monkeypatch.setattr(writer, "close", lambda: ouvertures.append(1))
+        monkeypatch.setattr(ResultatVide, "is_succeeded", lambda self: False)
+
+        with pytest.raises(NebulaError), writer.session():
+            pass
+
+        assert ouvertures == []

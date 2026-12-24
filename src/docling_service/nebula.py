@@ -134,14 +134,34 @@ class NebulaWriter:
                 Cet echec doit etre bruyant : sinon tous les INSERT suivants
                 echouent en silence et le run reussit sur un graphe vide.
         """
+        try:
+            session = self._ouvrir_une_session(use_space)
+        except NebulaError:
+            raise
+        except Exception as exc:
+            # Un pool qui a vu graphd tomber le declare mort pour toujours, meme
+            # une fois graphd revenu : sans ce pool neuf, tous les documents
+            # suivants echouaient jusqu'au redemarrage du service.
+            logger.warning(
+                "Session NebulaGraph perdue (%s) : reouverture du pool", type(exc).__name__
+            )
+            self.close()
+            session = self._ouvrir_une_session(use_space)
+        try:
+            yield session
+        finally:
+            session.release()
+
+    def _ouvrir_une_session(self, use_space: bool) -> Any:
         settings = get_settings()
         session = self._get_pool().get_session(settings.nebula_user, settings.nebula_password)
         try:
             if use_space:
                 execute(session, f"USE {SPACE};")
-            yield session
-        finally:
+        except Exception:
             session.release()
+            raise
+        return session
 
     # ── Ecriture d'un document ───────────────────────────────────────────────
 
