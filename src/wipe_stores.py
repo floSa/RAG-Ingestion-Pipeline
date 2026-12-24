@@ -39,14 +39,23 @@ from src.docling_service.settings import get_settings
 # l'image d'extraction.
 
 
-def purge_collection(client: Any, nom: str) -> None:
-    """Supprime la collection ChromaDB.
+def purge_collection(client: Any, nom: str) -> bool:
+    """Supprime la collection ChromaDB, si elle existe.
+
+    Une base neuve n'a pas encore de collection, et ``delete_collection`` leve
+    dans ce cas : la purge sortirait en erreur alors qu'il n'y a rien a purger.
 
     Args:
         client: Client ChromaDB.
         nom: Nom de la collection.
+
+    Returns:
+        Vrai si une collection a ete supprimee.
     """
+    if nom not in {collection.name for collection in client.list_collections()}:
+        return False
     client.delete_collection(nom)
+    return True
 
 
 def purge_bucket(client: Any, bucket: str) -> int:
@@ -235,8 +244,8 @@ def main() -> None:
     print("--- ChromaDB ---")
     try:
         client = chromadb.HttpClient(host=settings.chroma_host, port=settings.chroma_port)
-        purge_collection(client, COLLECTION_NAME)
-        print(f"collection {COLLECTION_NAME} supprimee")
+        supprimee = purge_collection(client, COLLECTION_NAME)
+        print(f"collection {COLLECTION_NAME} {'supprimee' if supprimee else 'absente'}")
     except Exception as exc:
         # `except` large voulu : les trois stores doivent etre tentes meme si
         # le premier est a terre. `chromadb` leve des types differents selon

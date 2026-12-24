@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -151,8 +152,12 @@ class TestPurgeSpace:
 
 
 class FauxChroma:
-    def __init__(self) -> None:
+    def __init__(self, *noms: str) -> None:
+        self.noms = noms
         self.supprimees: list[str] = []
+
+    def list_collections(self) -> list[SimpleNamespace]:
+        return [SimpleNamespace(name=nom) for nom in self.noms]
 
     def delete_collection(self, nom: str) -> None:
         self.supprimees.append(nom)
@@ -160,9 +165,14 @@ class FauxChroma:
 
 class TestPurgeCollection:
     def test_supprime_la_collection_nommee(self):
-        client = FauxChroma()
-        purge_collection(client, "rag_documents")
+        client = FauxChroma("rag_documents", "autre")
+        assert purge_collection(client, "rag_documents")
         assert client.supprimees == ["rag_documents"]
+
+    def test_une_base_neuve_n_a_rien_a_purger(self):
+        client = FauxChroma()
+        assert not purge_collection(client, "rag_documents")
+        assert client.supprimees == []
 
 
 # ── Le point d'entree lui-meme ───────────────────────────────────────────────
@@ -206,6 +216,8 @@ def doit_echouer(store):
 BOUCHONS = {
     "_bouchon_commun.py": _TRACE,
     "chromadb/__init__.py": """
+import types
+
 from _bouchon_commun import doit_echouer, trace
 
 
@@ -213,6 +225,9 @@ class HttpClient:
     def __init__(self, host=None, port=None):
         if doit_echouer("chroma"):
             raise RuntimeError("chromadb injoignable")
+
+    def list_collections(self):
+        return [types.SimpleNamespace(name="rag_documents")]
 
     def delete_collection(self, nom):
         trace("chroma delete_collection " + nom)
