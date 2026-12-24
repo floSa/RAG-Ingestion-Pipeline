@@ -1,0 +1,189 @@
+# Mesure de recuperation seule : le bon passage est-il bien classe ?
+#
+# Questions ecrites le 24 decembre 2026 AVANT toute mesure, sur les documents de
+# `creer_les_documents.py`. Ne pas en changer une apres avoir vu un resultat.
+#
+# titre_utile    : le passage qui repond ne nomme pas son sujet, son chapitre si.
+# titre_neutre   : le passage suffit a lui seul.
+# titre_trompeur : un autre passage porte un titre plus proche de la question.
+questions:
+  - id: R01
+    genre: titre_utile
+    question: "Combien de kilos de tomates récolte-t-on par an ?"
+    source: "Le potager de Valombre"
+    page: 3
+    sections: ["Recolte"]
+  - id: R02
+    genre: titre_utile
+    question: "Quel est le rendement annuel de la courge ?"
+    source: "Le potager de Valombre"
+    page: 4
+    sections: ["Recolte"]
+  - id: R03
+    genre: titre_utile
+    question: "Combien de haricots le jardin donne-t-il chaque année ?"
+    source: "Le potager de Valombre"
+    page: 5
+    sections: ["Recolte"]
+  - id: R04
+    genre: titre_utile
+    question: "Quelle quantité de radis obtient-on en un an ?"
+    source: "Le potager de Valombre"
+    page: 8
+    sections: ["Recolte"]
+  - id: R05
+    genre: titre_utile
+    question: "De quel sol la carotte a-t-elle besoin ?"
+    source: "Le potager de Valombre"
+    page: 1
+    sections: ["Entretien"]
+  - id: R06
+    genre: titre_utile
+    question: "Comment protège-t-on le chou ?"
+    source: "Le potager de Valombre"
+    page: 10
+    sections: ["Entretien"]
+  - id: R07
+    genre: titre_utile
+    question: "Quel entretien demande l'ail ?"
+    source: "Le potager de Valombre"
+    page: 13
+    sections: ["Entretien"]
+  - id: R08
+    genre: titre_utile
+    question: "Quels soins donner à la fève ?"
+    source: "Le potager de Valombre"
+    page: 14
+    sections: ["Entretien"]
+  - id: R09
+    genre: titre_utile
+    question: "How many kilos of leeks are harvested each year?"
+    source: "Le potager de Valombre"
+    page: 2
+    sections: ["Recolte"]
+  - id: R10
+    genre: titre_utile
+    question: "What kind of soil do onions need?"
+    source: "Le potager de Valombre"
+    page: 9
+    sections: ["Entretien"]
+  - id: R11
+    genre: titre_neutre
+    question: "Quand sème-t-on l'épinard ?"
+    source: "Le potager de Valombre"
+    page: 6
+    sections: ["Semis"]
+  - id: R12
+    genre: titre_neutre
+    question: "Sur quelle parcelle pousse la laitue ?"
+    source: "Le potager de Valombre"
+    page: 11
+    sections: ["Semis", "Recolte"]
+  - id: R13
+    genre: titre_neutre
+    question: "Quelle parcelle donne 60 kilos par an ?"
+    source: "Le potager de Valombre"
+    page: 11
+    sections: ["Recolte"]
+  - id: R14
+    genre: titre_neutre
+    question: "À quelle température monte le deuxième bac ?"
+    source: "Le compost"
+    page: 1
+    sections: ["La temperature"]
+  - id: R15
+    genre: titre_neutre
+    question: "Quels déchets faut-il éviter dans le compost ?"
+    source: "Le compost"
+    page: 1
+    sections: ["Les melanges a eviter"]
+  - id: R16
+    genre: titre_neutre
+    question: "Combien de mois le compost mûrit-il ?"
+    source: "Le compost"
+    page: 1
+    sections: ["Le compost de Valombre"]
+  - id: R17
+    genre: titre_neutre
+    question: "Quelles sont les dimensions de la serre ?"
+    source: "A/Introduction"
+    page: 1
+    sections: ["La serre"]
+  - id: R18
+    genre: titre_neutre
+    question: "Quelle est la capacité de la cuve remplie par le ruisseau ?"
+    source: "B/Introduction"
+    page: 1
+    sections: ["Le ruisseau"]
+  - id: R19
+    genre: titre_neutre
+    question: "Pourquoi laisse-t-on la porte ouverte quand il fait chaud ?"
+    source: "A/Introduction"
+    page: 1
+    sections: ["Conseils"]
+  - id: R20
+    genre: titre_neutre
+    question: "Quelle culture perd vite la force de sa graine ?"
+    source: "Le potager de Valombre"
+    page: 15
+    sections: ["Entretien"]
+  - id: R21
+    genre: titre_trompeur
+    question: "Quelle culture a besoin d'un trou rempli de compost ?"
+    source: "Le potager de Valombre"
+    page: 4
+    sections: ["Entretien"]
+  - id: R22
+    genre: titre_trompeur
+    question: "Arrose-t-on encore les tomates en cas de sécheresse ?"
+    source: "B/Introduction"
+    page: 1
+    sections: ["Conseils"]
+  - id: R23
+    genre: titre_trompeur
+    question: "Où garde-t-on les semis de février à mai ?"
+    source: "A/Introduction"
+    page: 1
+    sections: ["La serre"]
+  - id: R24
+    genre: titre_trompeur
+    question: "Quelle culture se récolte au bout de 34 semaines ?"
+    source: "Le potager de Valombre"
+    page: 13
+    sections: ["Semis"]
+  - id: R25
+    genre: titre_trompeur
+    question: "Combien de semaines après le semis vient la récolte du panais ?"
+    source: "Le potager de Valombre"
+    page: 15
+    sections: ["Semis"]
+  - id: R26
+    genre: titre_trompeur
+    question: "Quel légume pousse dans la serre en été ?"
+    source: "A/Introduction"
+    page: 1
+    sections: ["La serre"]
+  - id: R27
+    genre: titre_trompeur
+    question: "Quelle culture faut-il protéger de la piéride ?"
+    source: "Le potager de Valombre"
+    page: 10
+    sections: ["Entretien"]
+  - id: R28
+    genre: titre_trompeur
+    question: "Combien de seaux de feuilles mortes pour un seau d'épluchures ?"
+    source: "Le compost"
+    page: 1
+    sections: ["Les melanges a eviter"]
+  - id: R29
+    genre: titre_trompeur
+    question: "En quel mois met-on la betterave en terre avant de la récolter ?"
+    source: "Le potager de Valombre"
+    page: 7
+    sections: ["Semis"]
+  - id: R30
+    genre: titre_trompeur
+    question: "Quelle vanne remplit la cuve pendant l'été ?"
+    source: "B/Introduction"
+    page: 1
+    sections: ["Le ruisseau"]
