@@ -1,7 +1,7 @@
 """Quels modules du service d'extraction portent une dependance de niveau module.
 
 `documentation/services/docling.md` enumere ces modules ; ce fichier verifie
-que la phrase suit le code. Mesure : quatorze modules sur dix-huit n'ont pas de
+que la phrase suit le code. Mesure : seize modules sur vingt n'ont pas de
 dependance de niveau module, quatre en portent une. `embedding.py`,
 `nebula.py` et `vectors.py` placent leurs imports lourds dans la fonction qui
 en a besoin, ce qui permet a `test_vectors.py` et `test_nebula.py` d'exister
@@ -40,7 +40,7 @@ DEPENDANCES_ATTENDUES = {
 }
 
 # Modules dont les imports lourds sont differes dans une fonction.
-DEVERROUILLES = ("embedding.py", "nebula.py", "vectors.py")
+DEVERROUILLES = ("embedding.py", "nebula.py", "tableaux_image.py", "vectors.py")
 
 
 def _dependances_de_niveau_module(chemin: Path) -> set[str]:

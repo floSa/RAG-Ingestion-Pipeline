@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import tempfile
 from collections import Counter
 from collections.abc import Sequence
@@ -43,6 +44,11 @@ CONFIANCE_MIN = 0.8
 REMPLISSAGE_MIN = 0.75
 # Recouvrement a partir duquel le tableau relu est celui de la premiere lecture.
 RECOUVREMENT_MIN = 0.7
+
+# Un I majuscule et un l minuscule ont le meme dessin dans beaucoup de polices.
+# Aucun mot francais ou anglais ne commence par « l » puis une consonne, sauf ceux
+# ecartes ici : « llesque » se lit « Ilesque », « lnput » se lit « Input ».
+I_LU_L = re.compile(r"\bl(?!lama|bs\b|hs\b)(?=[bcdfghjklmnpqrstvwxz][^\W\d_])")
 
 Boite = tuple[float, float, float, float]
 
@@ -160,7 +166,7 @@ def lire_zone(page: Any, zone: Boite, echelle: float) -> list[Lu]:
                 float(coins[:, 0].max() + image.x) / echelle,
                 float(coins[:, 1].max() + image.y) / echelle,
             ),
-            texte=texte.strip(),
+            texte=I_LU_L.sub("I", texte.strip()),
             confiance=float(confiance),
         )
         for coins, texte, confiance in zip(sortie.boxes, sortie.txts, sortie.scores, strict=True)

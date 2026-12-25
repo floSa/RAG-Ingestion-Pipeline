@@ -190,14 +190,24 @@ def test_la_legende_du_dessus_ne_termine_pas_le_tableau() -> None:
     assert suivi.passer(_table(pages, 2, 60, SUITE), pages) is True
 
 
-TEXTES = [["Pompe D", "", "marche"], ["Pompe E", "7", "arret"]]
+TEXTES = [["Pompe D", "", "en panne"], ["Pompe E", "7", "arret"]]
 
 
-def test_docling_ne_voit_pas_d_en_tete_un_texte_suffit() -> None:
+@pytest.mark.parametrize("entetes", [0, 1])
+def test_une_valeur_deja_vue_dans_la_colonne_prouve_la_suite(entetes: int) -> None:
     pages, suivi = _pages(), Suivi()
+    b = _table(pages, 2, 60, [["Pompe D", "", "marche"], *SUITE], entetes=entetes)
     suivi.passer(_premier(pages), pages)
 
-    assert suivi.passer(_table(pages, 2, 60, TEXTES, entetes=0), pages) is True
+    assert suivi.passer(b, pages) is True
+
+
+def test_une_annee_prouve_la_suite_d_une_colonne_d_annees() -> None:
+    pages, suivi = _pages(), Suivi()
+    a = _table(pages, 1, 680, [TETE, ["Pompe A", "1998", "a"], ["Pompe B", "2003", "b"]], GRAS)
+    suivi.passer(a, pages)
+
+    assert suivi.passer(_table(pages, 2, 60, [["Pompe C", "2011", "c"]]), pages) is True
 
 
 @pytest.mark.parametrize(
@@ -217,7 +227,8 @@ def test_docling_ne_voit_pas_d_en_tete_un_texte_suffit() -> None:
             {"lignes": [["Pompe D", "31", ""], ["Pompe E", "7", "5"]]},
             id="nombres-sur-texte-plus-bas",
         ),
-        pytest.param({}, {"lignes": TEXTES}, id="en-tete-selon-docling-sans-nombre"),
+        pytest.param({}, {"lignes": TEXTES}, id="rien-ne-prouve-la-suite"),
+        pytest.param({}, {"lignes": TEXTES, "entetes": 0}, id="rien-ne-le-prouve-selon-docling"),
         pytest.param(
             {}, {"lignes": [["Pompe", "2031", "Etat"], *SUITE]}, id="annee-en-guise-d-en-tete"
         ),

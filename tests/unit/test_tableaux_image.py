@@ -7,6 +7,7 @@ L'OCR et Docling sont de faux ici ; la lecture reelle est dans
 from __future__ import annotations
 
 import os
+import sys
 from types import SimpleNamespace
 from typing import Any
 
@@ -117,6 +118,40 @@ def test_une_zone_sans_texte_n_est_pas_lue_une_troisieme_fois(
 
     assert ti.lire_surement(None, (0, 0, 1, 1)) is None
     assert demandees == [2.0, 4.0]
+
+
+@pytest.mark.parametrize(
+    ("lu", "attendu"),
+    [
+        ("llesque", "Ilesque"),
+        ("Zone lnput", "Zone Input"),
+        ("lvo", "Ivo"),
+        ("lac", "lac"),
+        ("12 lbs", "12 lbs"),
+        ("ln", "ln"),
+        ("salle", "salle"),
+        ("l'eau", "l'eau"),
+        ("llama", "llama"),
+    ],
+)
+def test_un_i_majuscule_lu_l_est_retabli(lu: str, attendu: str) -> None:
+    class Coins(list[tuple[float, float]]):
+        def __getitem__(self, cle: Any) -> Any:
+            colonne = [p[cle[1]] for p in self]
+            return SimpleNamespace(min=lambda: min(colonne), max=lambda: max(colonne))
+
+    page = SimpleNamespace(
+        get_pixmap=lambda **k: SimpleNamespace(tobytes=lambda f: b"", x=20, y=40)
+    )
+    sortie = SimpleNamespace(boxes=[Coins([(2, 4), (10, 8)])], txts=[f" {lu} "], scores=[0.9])
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setitem(sys.modules, "fitz", SimpleNamespace(Matrix=lambda a, b: None))
+        patch.setattr(ti, "get_lecteur", lambda: lambda image: sortie)
+        lus = ti.lire_zone(page, (10, 20, 30, 40), 2.0)
+
+    assert [t.texte for t in lus] == [attendu]
+    # Rendues dans le repere de la page : l'origine de la zone est ajoutee.
+    assert lus[0].boite == (11, 22, 15, 24)
 
 
 # --- controle du tableau relu -------------------------------------------------

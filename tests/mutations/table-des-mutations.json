@@ -361,9 +361,9 @@
     },
     {
       "id": "T7",
-      "constat": "l'avis de Docling sur l'en-tete est ignore",
+      "constat": "rien ne prouve que la ligne est une donnee",
       "fichier": "src/docling_service/tableaux.py",
-      "motif": "return b.lignes_d_entete == 0 or _est_une_donnee(corps, b.textes[0])",
+      "motif": "return _est_une_donnee(corps, b.textes[0])",
       "remplacement": "return True",
       "fichier_de_test": "tests/unit/test_tableaux.py",
       "test": "test_au_moindre_doute"
@@ -372,8 +372,8 @@
       "id": "T8",
       "constat": "une annee passe pour une donnee",
       "fichier": "src/docling_service/tableaux.py",
-      "motif": "return bool(nombres) and not any(ANNEE.fullmatch(texte) for texte in nombres)",
-      "remplacement": "return bool(nombres)",
+      "motif": " and not ANNEE.fullmatch(texte):",
+      "remplacement": ":",
       "fichier_de_test": "tests/unit/test_tableaux.py",
       "test": "test_au_moindre_doute"
     },
@@ -502,6 +502,24 @@
       "remplacement": "os.environ.setdefault(\"ORT_DISABLE_TELEMETRY\", \"0\")",
       "fichier_de_test": "tests/unit/test_tableaux_image.py",
       "test": "test_onnxruntime"
+    },
+    {
+      "id": "T23",
+      "constat": "une valeur deja vue ne prouve plus rien",
+      "fichier": "src/docling_service/tableaux.py",
+      "motif": "if colonne and texte and texte in avant:",
+      "remplacement": "if False:",
+      "fichier_de_test": "tests/unit/test_tableaux.py",
+      "test": "test_une_valeur_deja_vue"
+    },
+    {
+      "id": "T24",
+      "constat": "un I majuscule reste lu l",
+      "fichier": "src/docling_service/tableaux_image.py",
+      "motif": "texte=I_LU_L.sub(\"I\", texte.strip())",
+      "remplacement": "texte=texte.strip()",
+      "fichier_de_test": "tests/unit/test_tableaux_image.py",
+      "test": "test_un_i_majuscule"
     }
   ]
 }
