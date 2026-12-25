@@ -27,7 +27,7 @@ Controles, tous sur la totalite de l'index (aucun echantillon) :
   (:func:`elements_a_plusieurs_parents`) ;
 - dans le graphe aussi : ``sequence`` presente et ordre de lecture tenu (exigence 4),
   ``depth`` et ``page_no_end`` renseignes, colonnes du tag ``Document``,
-  ``media_url`` et ``object_key`` des sommets visuels, presence de toutes les
+  ``media_url`` et ``object_key`` des images et des tableaux de PDF, presence de toutes les
   ancres.
 
 Controler toutes les ancres coute une requete nGQL : 0,053 s pour 3 750
@@ -46,6 +46,10 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 FORMAT_ELEMENT_ID = re.compile(r"^[a-f0-9]{10}$")
+
+# `type_file` des documents dont la source est du texte : leurs tableaux n'ont
+# pas d'image. Recopie de `extraction.FLAT_SUFFIXES`, comparee par les tests.
+SOURCES_TEXTE = {"html", "md"}
 
 # Le geste qui declenche une reingestion (registre 4.32.a). Le capteur de
 # source ne relance pas seul un fichier deja vu : son `run_key` depend du
@@ -560,7 +564,8 @@ def _verifier_le_graphe(metadatas: Sequence[Mapping[str, Any]]) -> list[str]:
         # manquante vient de la chaine d'images (registre 3.5) ; une cle
         # manquante vient d'un sommet ecrit avant l'ajout de la colonne, donc
         # d'une reingestion qui n'a pas eu lieu.
-        urls, cles = _lire_les_medias_visuels(session)
+        urls, cles, ecartes = _lire_les_medias_visuels(session)
+        print(f"tableaux HTML ou Markdown, sans image par nature : {ecartes}")
         sans_url = images_sans_url(urls)
         print(f"sommets visuels sans media_url : {sans_url}/{len(urls)}")
         if sans_url:
@@ -786,26 +791,54 @@ def _verifier_le_tag_document(session: Any) -> list[str]:
     return []
 
 
-def _lire_les_medias_visuels(session: Any) -> tuple[list[str | None], list[str | None]]:
-    """Lit ``media_url`` ET ``object_key`` sur tous les sommets Picture et Table.
+def _elements_de_source_texte(session: Any) -> set[str]:
+    """Rend les elements des documents HTML et Markdown.
+
+    Un document sans ``type_file`` n'y figure pas : dans le doute, ses tableaux
+    sans image restent signales.
+    """
+    requete = "MATCH (d:Document) RETURN id(d) AS document, d.Document.type_file AS format;"
+    textes = {
+        ligne[0].as_string()
+        for ligne in _lire(session, requete)
+        if not ligne[1].is_null() and ligne[1].as_string() in SOURCES_TEXTE
+    }
+    racines = racine_de_chaque_element({fils: pere for pere, fils in _lire_les_parents(session)})
+    return {element for element, racine in racines.items() if racine in textes}
+
+
+def _lire_les_medias_visuels(session: Any) -> tuple[list[str | None], list[str | None], int]:
+    """Lit ``media_url`` ET ``object_key`` sur les sommets Picture et Table.
 
     Les deux colonnes sont lues par la meme requete, pour que les deux comptes
     portent sur le meme etat du graphe.
 
     Returns:
-        Les adresses et les cles, dans le meme ordre et de meme longueur.
-        ``None`` est la forme que rend le graphe pour une propriete jamais
-        ecrite.
+        Les adresses et les cles, dans le meme ordre et de meme longueur, puis
+        le nombre de tableaux laisses de cote : ceux d'une page HTML ou d'une
+        note Markdown, sans adresse ni cle. Leur source est du texte, il n'y a
+        rien a televerser. ``None`` est la forme que rend le graphe pour une
+        propriete jamais ecrite.
     """
     urls: list[str | None] = []
     cles: list[str | None] = []
+    ecartes = 0
+    de_source_texte = _elements_de_source_texte(session)
     for tag in ("Picture", "Table"):
-        requete = f"MATCH (v:{tag}) RETURN v.{tag}.media_url AS url, v.{tag}.object_key AS cle;"
+        requete = (
+            f"MATCH (v:{tag}) RETURN v.{tag}.media_url AS url, v.{tag}.object_key AS cle, "
+            "id(v) AS sommet;"
+        )
         for ligne in _lire(session, requete):
-            url, cle = ligne[0], ligne[1]
-            urls.append(None if url.is_null() else url.as_string())
-            cles.append(None if cle.is_null() else cle.as_string())
-    return urls, cles
+            url = None if ligne[0].is_null() else ligne[0].as_string()
+            cle = None if ligne[1].is_null() else ligne[1].as_string()
+            sans_media = images_sans_url([url, cle]) == 2
+            if tag == "Table" and sans_media and ligne[2].as_string() in de_source_texte:
+                ecartes += 1
+                continue
+            urls.append(url)
+            cles.append(cle)
+    return urls, cles, ecartes
 
 
 def _verifier_les_ancres(session: Any, metadatas: Sequence[Mapping[str, Any]]) -> list[str]:

@@ -477,7 +477,8 @@ docker compose run --rm --no-deps -T -e PYTHONPATH=/app -w /app \
   docling-service python -m src.verify_contract
 ```
 
-Mesuré le 25 septembre 2026 à 09:01 UTC, **`rc=1`** :
+Mesuré le 25 septembre 2026 à 09:01 UTC, sauf les lignes sur les tableaux et les
+visuels, corrigées depuis :
 
 ```
 chunks examines                : 4367
@@ -495,18 +496,21 @@ inversions de page dans l'ordre: 0
 sommets sans depth             : 0/15173
 sommets sans page_no_end       : 0/15173
 colonnes du tag Document       : 7, manquantes aucune
-sommets visuels sans media_url : 52/264
-sommets visuels sans object_key : 52/264
+tableaux HTML ou Markdown, sans image par nature : 52
+sommets visuels sans media_url : 0/212
+sommets visuels sans object_key : 0/212
 ancres presentes dans le graphe : 3750/3750
 
-ANOMALIE : 52 sommets visuels sur 264 sans media_url
+Contrat respecte.
 ```
 
-**`rc=1` est le résultat attendu sur ce corpus ; c'est la seule anomalie
-connue.** Ce sont les 52 tables HTML du registre §4.32.b : une table HTML est du
-texte, il n'y a rien à téléverser. Le compteur regroupe deux cas différents ; la
-chaîne d'images n'est pas cassée. `verify_contract` ne peut donc pas rendre 0
-ici.
+**`rc=0` est le résultat attendu depuis le 25 décembre 2026.** Avant, les 52
+tableaux HTML (registre §4.32.b) comptaient comme des images perdues, et la
+commande sortait toujours en erreur. Leur source est du texte : il n'y a rien à
+téléverser. Ils sont comptés à part. Un tableau de PDF, une image, ou un
+document au format inconnu restent signalés. Les trois lignes modifiées
+ci-dessus sont déduites du code et des tests ; elles n'ont pas encore été
+relevées sur le vrai index.
 
 Depuis le 24 décembre 2026, trois lignes s'ajoutent : `elements a plusieurs
 parents`, `documents sans aucun chunk` et `documents absents du graphe`. Elles
@@ -514,7 +518,7 @@ doivent valoir 0 ; elles n'ont pas encore été mesurées sur ce corpus.
 
 Un vrai défaut se reconnaît à :
 
-- une **autre** ligne d'anomalie, ou un autre chiffre que 52/264 ;
+- toute ligne `ANOMALIE` ;
 - un écart entre le compte d'`object_key` et celui de `media_url` : les deux
   sont posés ensemble, un écart signifierait qu'un chemin d'image en oublie un.
 
@@ -778,7 +782,6 @@ Un par ligne, avec sa référence au registre. **Aucun ne bloque l'ingestion.**
 
 | Défaut | Description | Référence |
 |---|---|---|
-| **52 tables HTML sans image** | `verify_contract` rend `rc=1` à cause d'elles et **ne peut pas rendre 0**. Une table HTML est du texte : rien à téléverser. Le compteur regroupe deux cas | §4.32.b |
 | **l'émiettement** | Docling découpe un `<li>` ou un paragraphe mis en forme en plusieurs éléments : **742** d'un seul caractère (dont 208 « . » et 121 « ) ») et **1 564** vides, sur 15 173. **Tous HTML** — le PDF n'en a aucun. Chacun occupe une place de la fenêtre de l'agent. Compté, **non corrigé** : le corriger déplacerait des milliers d'identifiants | §4.38.g |
 | **les puces vides, laissées en l'état** | **202** `ListItem` vides. Six options ont été chiffrées ; l'option (a), ne rien changer, a été retenue le 24 septembre 2026. Leur texte est déjà entièrement dans le graphe, et ChromaDB ne le duplique pas | §4.37.g, §4.37.h |
 | **cinq points ouverts** | (a) une borne ChromaDB écrite **trop pessimiste** à deux endroits ; (b) deux tests (`B1`, `N1`) sans mutation qui les exerce ; (c) `A6-b` rouge pour une autre raison que son intitulé ; (d) la couverture de `chromadb.api.async_client` est **fortuite** ; (e) « 3 classes sur 20 noms publics » doit se lire « 3 sur 20 **classes** » | §4.41 |

@@ -21,6 +21,7 @@ from src.docling_service.ngql import DOCUMENT_PROPERTIES, VERTEX_PROPERTIES
 from src.pipeline.factory import PREFIXE_REINGESTION, build_source
 from src.pipeline.sources import SourceConfig
 from src.verify_contract import (
+    SOURCES_TEXTE,
     _lire_les_aretes,
     _lire_les_tags_sans_la_colonne,
     _verifier_le_graphe,
@@ -705,7 +706,7 @@ def _session_dun_graphe_sain(
             "DESCRIBE TAG Document": _Resultat([[c] for c in DOCUMENT_PROPERTIES]),
             "DESCRIBE TAG ": _Resultat([[c] for c in colonnes_des_tags]),
             "media_url AS url": _Resultat(
-                [["http://stockage-de-test:8333/documents/a.png", "a.png"]]
+                [["http://stockage-de-test:8333/documents/a.png", "a.png", "e0000000ab"]]
             ),
             "MATCH (v) WHERE id(v) IN": _Resultat([[1]]),
         }
@@ -1046,7 +1047,7 @@ class TestLesDeuxStoresPortentLesMemesDocuments:
             "RETURN id(a) AS pere, id(v) AS fils;": _Resultat(
                 [["docA", "e0000000ab"], ["e0000000aa", "e0000000ab"]]
             ),
-            "MATCH (d:Document)": _Resultat([["a.md"]]),
+            "RETURN d.Document.source_path": _Resultat([["a.md"]]),
             **session._reponses,
         }
         _bouchonner_nebula3(monkeypatch, session)
@@ -1057,3 +1058,71 @@ class TestLesDeuxStoresPortentLesMemesDocuments:
         assert "plusieurs parents" in anomalies[0] and "e0000000ab" in anomalies[0]
         assert "sans aucun chunk" in anomalies[1] and "a.md" in anomalies[1]
         assert "aucun sommet Document" in anomalies[2] and "c.md" in anomalies[2]
+
+
+ADRESSE = "http://stockage-de-test:8333/documents/a.png"
+
+
+class TestUnVisuelSansImage:
+    """Un tableau HTML ou Markdown est du texte : il n'a pas d'image a perdre."""
+
+    def _anomalies(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        tag: str,
+        type_file: str | None,
+        media: tuple[str | None, str | None],
+    ) -> list[str]:
+        session = _Session(
+            {
+                f"MATCH (v:{tag}) RETURN v.{tag}.media_url": _Resultat([[*media, "e0000000ab"]]),
+                "media_url AS url": _Resultat([]),
+                "Document.type_file": _Resultat([["docA", type_file]]),
+                # L'element est sous un titre, pas directement sous le document.
+                "RETURN id(a) AS pere, id(v) AS fils;": _Resultat(
+                    [["docA", "titre"], ["titre", "e0000000ab"]]
+                ),
+                **_session_dun_graphe_sain(page_no_end=7)._reponses,
+            }
+        )
+        _bouchonner_nebula3(monkeypatch, session)
+        return _verifier_le_graphe(ANCRES)
+
+    @pytest.mark.parametrize("type_file", ["html", "md"])
+    @pytest.mark.parametrize("vide", ["", None])
+    def test_un_tableau_html_ou_markdown_n_est_pas_une_anomalie(
+        self, monkeypatch: pytest.MonkeyPatch, type_file: str, vide: str | None
+    ) -> None:
+        assert self._anomalies(monkeypatch, "Table", type_file, (vide, vide)) == []
+
+    @pytest.mark.parametrize(
+        ("tag", "type_file"),
+        [
+            pytest.param("Table", "pdf", id="tableau-de-pdf"),
+            pytest.param("Table", None, id="tableau-de-source-inconnue"),
+            pytest.param("Picture", "pdf", id="image-de-pdf"),
+            pytest.param("Picture", "html", id="image-html"),
+            pytest.param("Picture", "md", id="image-markdown"),
+        ],
+    )
+    def test_une_vraie_image_absente_reste_signalee(
+        self, monkeypatch: pytest.MonkeyPatch, tag: str, type_file: str | None
+    ) -> None:
+        anomalies = self._anomalies(monkeypatch, tag, type_file, ("", ""))
+
+        assert len(anomalies) == 2, anomalies
+        assert "sans media_url" in anomalies[0]
+        assert "sans object_key" in anomalies[1]
+
+    def test_une_adresse_sans_cle_reste_signalee_meme_en_html(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        anomalies = self._anomalies(monkeypatch, "Table", "html", (ADRESSE, ""))
+
+        assert len(anomalies) == 1, anomalies
+        assert "sans object_key" in anomalies[0]
+
+    def test_les_formats_texte_sont_ceux_de_l_extraction(self) -> None:
+        from src.docling_service.extraction import FLAT_SUFFIXES
+
+        assert set(FLAT_SUFFIXES.values()) == SOURCES_TEXTE

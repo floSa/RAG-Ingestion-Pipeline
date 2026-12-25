@@ -282,6 +282,7 @@ Le détail est au
 | le vecteur ne portait que le dernier titre (« Recolte »), jamais le chapitre (« La tomate ») | il porte tout le chemin, publié dans `section_path` |
 | dans un passage, les cellules d'un tableau PDF étaient collées et sans en-tête | chaque valeur est écrite « ligne, colonne = valeur » ([mesures](extraction_donnees.md#tableaux-des-pdf)) |
 | des images refusées par le stockage ne se voyaient pas | avertissement et `images_failed` dans le run |
+| `verify_contract` comptait les tableaux HTML et Markdown comme des images perdues, et sortait toujours en erreur | ils sont comptés à part ; un tableau de PDF ou une image sans adresse reste une anomalie |
 | les images Docker construites aujourd'hui ne démarraient plus (SQLAlchemy 2.1) ou changeaient de torch | versions épinglées |
 
 Un essai de bout en bout, isolé de la vraie pile, est dans

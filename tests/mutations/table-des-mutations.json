@@ -304,6 +304,42 @@
       "motif": "        return \"n'est pas une classe (fabrique ou fonction) — seul le rebondage des noms la prend\"",
       "remplacement": "        return None",
       "test": "test_une_fabrique_n_est_pas_prise_par_la_classe_et_la_raison_est_rendue"
+    },
+    {
+      "id": "V1",
+      "constat": "un tableau HTML sans image redevient une anomalie",
+      "motif": "if tag == \"Table\" and sans_media and ligne[2].as_string() in de_source_texte:",
+      "remplacement": "if False:",
+      "test": "test_un_tableau_html",
+      "fichier": "src/verify_contract.py",
+      "fichier_de_test": "tests/unit/test_verify_contract.py"
+    },
+    {
+      "id": "V2",
+      "constat": "un tableau de PDF sans image n'est plus signale",
+      "motif": "if tag == \"Table\" and sans_media and ligne[2].as_string() in de_source_texte:",
+      "remplacement": "if tag == \"Table\" and sans_media:",
+      "test": "test_une_vraie_image",
+      "fichier": "src/verify_contract.py",
+      "fichier_de_test": "tests/unit/test_verify_contract.py"
+    },
+    {
+      "id": "V3",
+      "constat": "une image HTML absente n'est plus signalee",
+      "motif": "if tag == \"Table\" and sans_media and ligne[2].as_string() in de_source_texte:",
+      "remplacement": "if sans_media and ligne[2].as_string() in de_source_texte:",
+      "test": "test_une_vraie_image",
+      "fichier": "src/verify_contract.py",
+      "fichier_de_test": "tests/unit/test_verify_contract.py"
+    },
+    {
+      "id": "V4",
+      "constat": "une adresse sans cle passe inapercue",
+      "motif": "if tag == \"Table\" and sans_media and ligne[2].as_string() in de_source_texte:",
+      "remplacement": "if tag == \"Table\" and ligne[2].as_string() in de_source_texte:",
+      "test": "test_une_adresse_sans_cle",
+      "fichier": "src/verify_contract.py",
+      "fichier_de_test": "tests/unit/test_verify_contract.py"
     }
   ]
 }

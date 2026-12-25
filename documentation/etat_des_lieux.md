@@ -140,7 +140,6 @@ Ces trois réserves décrivent comment l'agent lit : leur documentation relève 
 
 | Ce que c'est | Détail | Gravité |
 |---|---|---|
-| 52 tables HTML comptées comme des visuels sans adresse | une table HTML est du texte, il n'y a rien à téléverser. `verify_contract` rend donc `rc=1` et ne peut pas rendre 0 sur ce corpus (registre §4.32.b) | cosmétique |
 | une conversion qui échoue durablement retire un document sain de l'index | choix assumé : une absence est visible, un document périmé ne l'est pas. Écrire sous une clé provisoire puis basculer est inscrit au registre (§4.29.i) | assumé |
 | l'émiettement des éléments HTML | Docling découpe certains `<li>` ou paragraphes mis en forme en plusieurs éléments, parfois d'un seul caractère ou vides ; chacun occupe une place de la fenêtre de l'agent. Compté, non corrigé ([§7 de `livraison.md`](livraison.md#7-défauts-connus)) | connu |
 | « réextraire » ne restaure pas les images HTML | seule une exécution de l'étape de nettoyage (`src/pipeline/media.py`) re-téléverse les images inline d'une capture HTML | à savoir |
