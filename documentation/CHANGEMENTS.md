@@ -285,5 +285,10 @@ Le détail est au
 | `verify_contract` comptait les tableaux HTML et Markdown comme des images perdues, et sortait toujours en erreur | ils sont comptés à part ; un tableau de PDF ou une image sans adresse reste une anomalie |
 | les images Docker construites aujourd'hui ne démarraient plus (SQLAlchemy 2.1) ou changeaient de torch | versions épinglées |
 
+**Essayé, non adopté** (25 décembre 2026) : rendre son en-tête à un tableau coupé
+par une page, et lire par OCR un tableau inséré comme image. Les deux défauts
+restent ouverts
+([mesures](campagnes/2026-12-25-tableaux-coupes-et-tableaux-images.md)).
+
 Un essai de bout en bout, isolé de la vraie pile, est dans
 [`essai/`](../essai/LISEZMOI.md).

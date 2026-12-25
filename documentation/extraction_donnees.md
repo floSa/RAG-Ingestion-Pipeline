@@ -489,6 +489,10 @@ Coût mesuré le même jour sur processeur (4 cœurs), conversion seule :
   ne sont pas dans le tableau lu (45 en mode rapide).
 - **Tableau en image** : pas de texte. Seule l'image est gardée (6 sur 29).
 
+Une correction du premier et du dernier défaut a été essayée le 25 décembre 2026,
+puis retirée : elle ne tenait pas la règle fixée d'avance
+([mesures](campagnes/2026-12-25-tableaux-coupes-et-tableaux-images.md)).
+
 `verify_contract` ne voit pas un tableau décalé : les stores ne gardent que du
 texte, sans la position des cellules. Un contrôle sur le texte seul (« la
 première colonne est un nombre et une autre du texte ») n'en trouvait que 15 sur
