@@ -19,11 +19,6 @@
 > 2026, 08:15 UTC. Le code ne nomme aucun serveur : il parle à une **passerelle
 > S3** par un client générique, et seule `S3_ENDPOINT` désigne le serveur. Lire
 > le [§6](#6-à-savoir-avant-de-toucher) avant de modifier une pile en service.
->
-> *Historique : MinIO a été retiré et supprimé le 25 septembre 2026, entre
-> 13:36 et 13:55 UTC — compte rendu :
-> [`campagnes/2026-09-25-retrait-du-stockage-precedent.md`](campagnes/2026-09-25-retrait-du-stockage-precedent.md), §11 ;
-> historique du remplacement : [`services/stockage_objet.md`](services/stockage_objet.md).*
 
 ---
 
@@ -452,10 +447,10 @@ docker run --rm --network rag_network \
   -e ESSAI_S3_RW_ACCESS_KEY -e ESSAI_S3_RW_SECRET_KEY \
   -e ESSAI_S3_RO_ACCESS_KEY -e ESSAI_S3_RO_SECRET_KEY \
   -v "$PWD":/w:ro -w /w python:3.12-slim \
-  sh -c "pip install -q minio==7.2.20 && python scripts/campagne/essayer-la-passerelle-s3.py"
+  sh -c "pip install -q boto3==1.45.8 && python scripts/campagne/essayer-la-passerelle-s3.py"
 ```
 
-`minio==7.2.20` est la version épinglée par `pyproject.toml` et
+`boto3==1.45.8` est la version épinglée par `pyproject.toml` et
 `src/docling_service/requirements.txt`.
 
 Code de sortie : `0` si les sept premiers critères passent, `1` dès qu'un seul
@@ -919,13 +914,10 @@ et inscrits au registre.
 
 **Impact** : ce dépôt seul. Aucun n'est visible de l'agent.
 
-### 8.6 La bibliothèque cliente S3
+### 8.6 La bibliothèque cliente S3 — fait
 
-**À faire** : remplacer la bibliothèque cliente `minio` (minio-py) par `boto3`,
-pour qu'aucune trace du nom ne subsiste.
-
-**Impact** : ce dépôt seul — `images.build_client` est le seul point de
-construction ([§8.1](#81-le-renommage-du-contrat--fait)).
+Le client S3 est `boto3` depuis le 25 décembre 2026. `images.build_client` reste
+le seul point de construction ([§8.1](#81-le-renommage-du-contrat--fait)).
 
 ### 8.7 Lisibilité — améliorations de structure non faites
 
@@ -937,7 +929,6 @@ sont repérés et non faits. Chacun donne quoi, pourquoi, et ce qu'il touche.
 |---|---|---|
 | Sortir `src/equivalence_des_identifiants.py` de `src/` (vers `scripts/campagne/` ou un paquet d'outils) | c'est un instrument de mesure, pas du code de production ; il est pourtant monté dans les conteneurs avec `src/` | `scripts/campagne/*.py`, `scripts/rejouer-les-mutations.py`, ses tests, les 27 entrées de `tests/mutations/table-des-mutations.json` |
 | Regrouper `wipe_stores`, `verify_contract`, `verify_data`, `index_report`, `init_nebula` dans un paquet `src/outils/` | séparer les instruments d'exploitation du code qui ingère | chaque commande `python -m src.<outil>` de ce document, du guide et des fiches ; les tests correspondants |
-| Remplacer la bibliothèque `minio` par `boto3` | voir le §8.6 | `src/docling_service/images.py`, `scripts/campagne/essayer-la-passerelle-s3.py`, les dépendances, la mutation `S1` (qui ajoute justement `import boto3`) |
 | Ne plus lire de texte exécuté dans les docstrings | `argparse` prend la première ligne du docstring de `rejouer-les-mutations.py` et de `compter-l-emiettement.py` ; `essayer-la-passerelle-s3.py` imprime `fonction.__doc__` comme intitulé de critère ; ces docstrings ne peuvent donc pas être relus librement | ces trois scripts |
 | Harmoniser les messages exécutés (journal, assertions, `description=` de `sources.py`) avec le style impersonnel | ils gardent des majuscules d'emphase et du récit, qu'une relecture de texte seul ne pouvait pas toucher | `src/pipeline/factory.py`, `src/pipeline/sources.py`, les tests qui vérifient ces messages par sous-chaîne |
 | Une seule source pour `COMMENT_REINGERER` | `verify_contract.py` recopie une constante de `factory.py`, et un test vérifie la concordance | un petit module sans dépendance Dagster, importé par les deux |

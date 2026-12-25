@@ -35,12 +35,7 @@ class ObjetDuBucket:
 
 
 class FauxClientS3:
-    """Client S3 qui reproduit la difference entre listage plat et recursif.
-
-    ``list_objects(recursive=False)`` ne rend que les prefixes de premier niveau
-    (``images/``), jamais les objets qu'ils contiennent. Une purge fondee sur ce
-    listage supprimerait zero objet sans erreur.
-    """
+    """Client S3 en memoire, aux memes operations que `images.ClientS3`."""
 
     def __init__(self, objets: list[str], existe: bool = True) -> None:
         self.objets = list(objets)
@@ -50,11 +45,10 @@ class FauxClientS3:
     def bucket_exists(self, bucket: str) -> bool:
         return self.existe
 
-    def list_objects(self, bucket: str, recursive: bool = False):
-        if recursive:
-            return [ObjetDuBucket(nom) for nom in self.objets]
-        prefixes = sorted({nom.split("/", 1)[0] + "/" for nom in self.objets if "/" in nom})
-        return [ObjetDuBucket(prefixe) for prefixe in prefixes]
+    def list_objects(self, bucket: str):
+        # Paresseux, comme le vrai : la liste ne doit pas etre lue pendant
+        # qu'on supprime.
+        return (ObjetDuBucket(nom) for nom in self.objets)
 
     def remove_object(self, bucket: str, nom: str) -> None:
         if nom not in self.objets:
@@ -84,11 +78,9 @@ class TestPurgeBucket:
         # sur un bucket encore plein serait vert.
         client = FauxClientS3(OBJETS)
         purge_bucket(client, "documents")
-        assert list(client.list_objects("documents", recursive=True)) == []
+        assert list(client.list_objects("documents")) == []
 
     def test_descend_dans_les_prefixes(self):
-        # Un listage plat ne voit que « images/ », et la
-        # purge laisse tout le contenu derriere elle.
         client = FauxClientS3(OBJETS)
         purge_bucket(client, "documents")
         assert all(nom in client.supprimes for nom in OBJETS)
@@ -192,7 +184,7 @@ class TestPurgeCollection:
 #     laisserait ces bouchons en place pour les autres fichiers de la suite.
 #
 # Les bouchons sont de vrais paquets, ecrits sur disque et places en tete de
-# PYTHONPATH. Ils remplacent aussi `minio`, la bibliotheque cliente S3, presente
+# PYTHONPATH. Ils remplacent aussi `boto3`, la bibliotheque cliente S3, presente
 # mais dont le client ouvrirait une connexion reseau.
 
 RACINE_DEPOT = Path(__file__).resolve().parents[2]
@@ -232,33 +224,41 @@ class HttpClient:
     def delete_collection(self, nom):
         trace("chroma delete_collection " + nom)
 """,
-    "minio/__init__.py": """
+    "boto3.py": """
 from _bouchon_commun import doit_echouer, trace
 
 
-class _Objet:
-    def __init__(self, nom):
-        self.object_name = nom
+class _Pages:
+    def paginate(self, Bucket, Prefix):
+        trace("stockage list_objects_v2")
+        # Deux pages : une purge qui n'en lirait qu'une laisserait un objet.
+        for cle in ("images/livre/1.png", "images/livre/2.png"):
+            yield {"Contents": [{"Key": cle}]}
 
 
-class Minio:
-    def __init__(self, endpoint, access_key=None, secret_key=None, secure=False):
-        pass
-
-    def bucket_exists(self, bucket):
+class _Client:
+    def head_bucket(self, Bucket):
         if doit_echouer("stockage"):
             raise RuntimeError("stockage objet injoignable")
-        return True
 
-    def list_objects(self, bucket, recursive=False):
-        trace("stockage list_objects recursive=%s" % recursive)
-        return [_Objet("images/livre/1.png"), _Objet("images/livre/2.png")]
+    def get_paginator(self, operation):
+        return _Pages()
 
-    def remove_object(self, bucket, nom):
-        trace("stockage remove_object " + nom)
+    def delete_object(self, Bucket, Key):
+        trace("stockage delete_object " + Key)
+
+
+def client(*_args, **_reglages):
+    return _Client()
 """,
-    "minio/error.py": """
-class S3Error(Exception):
+    "botocore/__init__.py": "",
+    "botocore/config.py": """
+class Config:
+    def __init__(self, **reglages):
+        pass
+""",
+    "botocore/exceptions.py": """
+class ClientError(Exception):
     pass
 """,
     "nebula3/__init__.py": "",
@@ -420,10 +420,10 @@ class TestMainPurgeLesTroisStores:
         # main() purge aussi le bucket : ce test echoue si le bloc du stockage
         # objet disparait.
         _, gestes = _purger(tmp_path)
-        assert "stockage list_objects recursive=True" in gestes
-        assert [geste for geste in gestes if geste.startswith("stockage remove_object")] == [
-            "stockage remove_object images/livre/1.png",
-            "stockage remove_object images/livre/2.png",
+        assert "stockage list_objects_v2" in gestes
+        assert [geste for geste in gestes if geste.startswith("stockage delete_object")] == [
+            "stockage delete_object images/livre/1.png",
+            "stockage delete_object images/livre/2.png",
         ]
 
     def test_la_purge_annonce_l_adresse_du_stockage_qu_elle_vide(self, tmp_path):
@@ -492,7 +492,7 @@ class TestUnePurgePartielleEchoue:
         # les deux autres stores doivent bien avoir ete vides.
         processus, gestes = _purger(tmp_path, echecs="chroma")
         assert processus.returncode == 1
-        assert "stockage list_objects recursive=True" in gestes
+        assert "stockage list_objects_v2" in gestes
         assert any("DROP SPACE IF EXISTS" in geste for geste in gestes)
 
     def test_tous_les_stores_en_echec_sont_nommes(self, tmp_path):
@@ -727,7 +727,7 @@ class TestUneCibleHorsDeLaRacineEstREFUSEE:
 
         assert acheve.returncode == 1
         assert any("chroma delete_collection" in geste for geste in gestes), gestes
-        assert any("stockage remove_object" in geste for geste in gestes), gestes
+        assert any("stockage delete_object" in geste for geste in gestes), gestes
         assert any("DROP SPACE" in geste for geste in gestes), gestes
 
     def test_le_sous_repertoire_livre_est_accepte_et_purge(self, tmp_path: Path) -> None:

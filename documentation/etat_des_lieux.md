@@ -67,7 +67,7 @@ dans [`stockage_objets.md`](stockage_objets.md).
    ([§4.4 de `livraison.md`](livraison.md#44-la-passerelle-s3-et-ses-huit-critères)).
 
 Le code ne nomme aucun serveur : le client S3 est construit à un seul site
-(`src/docling_service/images.py`, `build_client`, bibliothèque `minio`), et
+(`src/docling_service/images.py`, `build_client`, bibliothèque `boto3`), et
 seule `S3_ENDPOINT` désigne le serveur. Cette variable n'a aucune valeur par
 défaut ([§6.2 de `livraison.md`](livraison.md#62-ladresse-du-stockage-na-aucune-valeur-par-défaut)).
 

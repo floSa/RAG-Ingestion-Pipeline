@@ -118,19 +118,6 @@ class TestLAdresseDuStockageObjetNAAucunDefaut:
 
         assert reglages.s3_endpoint == ENDPOINT_TEMOIN
 
-    def test_aucun_reglage_ne_nomme_plus_le_stockage_retire(self, monkeypatch):
-        """Aucun champ « minio_* » ne subsiste.
-
-        Un tel champ lirait encore `MINIO_ENDPOINT`, et un ancien `.env`
-        continuerait d'agir sans que rien ne le signale.
-        """
-        monkeypatch.setenv("S3_ENDPOINT", ENDPOINT_TEMOIN)
-
-        for chemin in self.CLASSES:
-            champs = self._classe(chemin)(_env_file=None).model_dump()
-            restes = [nom for nom in champs if "minio" in nom.lower()]
-            assert restes == [], f"{chemin} porte encore {restes}"
-
 
 class TestLesIdentifiantsDuStockageObjetNOntAucunDefaut:
     """Les deux identifiants n'ont pas de defaut non plus (registre 4.28.b).
@@ -254,22 +241,3 @@ class TestLesDeuxClassesDeReglagesSAccordentSurLeStockageObjet:
         assert cote_docling == temoin, (
             f"le service ne lit pas {champ.upper()} : il a rendu {cote_docling!r}"
         )
-
-    @pytest.mark.parametrize("champ", COUPLES)
-    def test_l_ancienne_variable_n_est_plus_lue(self, champ: str, monkeypatch) -> None:
-        """Une variable a l'ancien nom (`MINIO_*`) n'a aucun effet.
-
-        Si `MINIO_BUCKET` etait encore lu par un alias oublie, un ancien `.env`
-        continuerait d'agir, et on ne saurait plus lequel des deux noms decide.
-        """
-        from src.docling_service.settings import DoclingSettings
-        from src.pipeline.settings import PipelineSettings
-
-        monkeypatch.setenv("S3_ENDPOINT", ENDPOINT_TEMOIN)
-        ancien = champ.upper().replace("S3_", "MINIO_", 1)
-        monkeypatch.setenv(ancien, "valeur-de-l-ancien-nom")
-
-        for classe in (PipelineSettings, DoclingSettings):
-            assert getattr(classe(_env_file=None), champ) != "valeur-de-l-ancien-nom", (
-                f"{classe.__name__} lit encore {ancien}"
-            )

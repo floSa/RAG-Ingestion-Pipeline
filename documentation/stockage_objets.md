@@ -8,8 +8,7 @@ Markdown dans leur format d'origine. Il permet à un RAG multimodal de rendre de
 réponses qui incluent les images de la source, sans alourdir le graphe ni
 l'index vectoriel.
 
-Le serveur est SeaweedFS, seul stockage d'objets de la pile depuis le
-25 septembre 2026 ; MinIO, qui le précédait, a été retiré ce jour-là. Le code ne
+Le serveur est SeaweedFS, seul stockage d'objets de la pile. Le code ne
 nomme pas le serveur : le pipeline et l'agent parlent à une **passerelle S3** par
 un client générique, et seule la variable `S3_ENDPOINT` désigne le serveur.
 Changer de serveur ne touche donc à aucune ligne de téléversement.
@@ -19,8 +18,7 @@ Exploitation (conteneur, variables, identités, sonde, diagnostic) :
 
 ## Le client S3
 
-La bibliothèque cliente Python est `minio` (minio-py), un client S3 générique
-dont le nom ne dit rien du serveur en face. Le client est construit à un seul
+La bibliothèque cliente Python est `boto3`. Le client est construit à un seul
 endroit, `images.build_client` (`src/docling_service/images.py`), sans TLS : la
 passerelle n'est jointe que sur le réseau Docker interne. `src/pipeline/media.py`
 passe par cette fonction.

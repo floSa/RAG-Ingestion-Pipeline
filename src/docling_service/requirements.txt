@@ -22,7 +22,7 @@ pydantic==2.13.4
 pydantic-settings==2.14.2
 requests==2.34.2
 
-minio==7.2.20
+boto3==1.45.8
 nebula3-python==3.8.3
 chromadb==1.5.9
 

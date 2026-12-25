@@ -18,7 +18,7 @@ dependencies = [
     "PyYAML==6.0.3",
     "requests==2.34.2",
     "pydantic-settings==2.14.2",
-    "minio==7.2.20",
+    "boto3==1.45.8",
 ]
 
 # Outils de la porte qualite (`make all`, `make audit`, les hooks pre-commit).
@@ -89,7 +89,8 @@ module = [
     "docling.*",
     "docling_core.*",
     "fitz",
-    "minio.*",
+    "boto3.*",
+    "botocore.*",
     "nebula3.*",
     "chromadb.*",
     "sentence_transformers.*",

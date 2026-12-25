@@ -70,7 +70,7 @@ def verifier_le_stockage_objet(settings: Any, echecs: list[str]) -> None:
             settings.s3_access_key,
             settings.s3_secret_key,
         )
-        objets = list(client.list_objects(settings.s3_bucket, recursive=True))
+        objets = list(client.list_objects(settings.s3_bucket))
         report(f"objets dans '{settings.s3_bucket}'", str(len(objets)), echecs)
     except Exception as exc:
         report("connexion", str(exc), echecs, ok=False)

@@ -44,7 +44,7 @@ ou le code qui a change.
 
 Le script n'ecrit dans aucun store, et c'est verifie a l'execution.
 :func:`~src.equivalence_des_identifiants.armer_les_barrieres` barre d'abord les
-constructeurs des trois SDK (`minio.Minio`, les pools `nebula3`, les fabriques
+constructeurs des trois SDK (`boto3`, les pools `nebula3`, les fabriques
 `chromadb`) : toute construction de client leve ensuite dans ce processus, par
 quelque chemin que ce soit. Les portes d'ecriture de `src.docling_service` sont
 barrees ensuite a tous leurs sites, comme seconde couche.
@@ -175,7 +175,7 @@ def client_du_stockage_en_lecture(journal: list[str]) -> LectureSeule:
     un appel direct au SDK ici serait un second endroit ou se decident `secure=`
     et l'ordre des arguments.
 
-    Apres l'armement, le constructeur `minio.Minio` (bibliotheque cliente) leve.
+    Apres l'armement, construire un client `boto3` leve.
     Ce client-ci, construit avant, survit a la barriere : il est donc enveloppe.
     Seule `list_objects` passe ; tout le reste leve et entre au journal partage,
     celui sur lequel `figer` et `comparer` rougissent (registre 4.40.e).
@@ -208,7 +208,7 @@ def objets_listes(client: LectureSeule, partition_key: str) -> set[str] | None:
     prefixe = f"images/{document_identity(partition_key).filename}/"
     return {
         str(objet.object_name)
-        for objet in client.list_objects(os.environ["S3_BUCKET"], prefix=prefixe, recursive=True)
+        for objet in client.list_objects(os.environ["S3_BUCKET"], prefix=prefixe)
     }
 
 
@@ -247,9 +247,9 @@ def main() -> int:
         return 1
 
     # Les clients de lecture se construisent avant l'armement : apres,
-    # `minio.Minio` et `ConnectionPool` levent. Ce sont les seuls clients de store
-    # du processus, et chacun porte sa propre limite : verbes de lecture pour la
-    # session Nebula, `list_objects` seule pour le stockage objet.
+    # construire un client `boto3` ou un `ConnectionPool` leve. Ce sont les seuls
+    # clients de store du processus, et chacun porte sa propre limite : verbes de
+    # lecture pour la session Nebula, `list_objects` seule pour le stockage objet.
     journal: list[str] = []
     graphe = Graphe(journal)
     stockage_en_lecture = client_du_stockage_en_lecture(journal)

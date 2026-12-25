@@ -61,13 +61,9 @@ def purge_collection(client: Any, nom: str) -> bool:
 def purge_bucket(client: Any, bucket: str) -> int:
     """Vide un bucket du stockage objet de tous ses objets.
 
-    Sans ``recursive=True``, ``list_objects`` ne rend que les prefixes de
-    premier niveau, et le contenu de ``images/{stem}/`` resterait en place sans
-    erreur.
-
-    Les objets sont supprimes un a un plutot que par ``remove_objects`` : ce
-    dernier rend un iterateur d'erreurs qu'il faut consommer, faute de quoi
-    une suppression echouee passe inapercue.
+    Les objets sont supprimes un a un : un refus leve aussitot, alors qu'une
+    suppression groupee rend ses echecs dans une reponse qu'il faut penser a
+    lire.
 
     Args:
         client: Client S3.
@@ -80,7 +76,8 @@ def purge_bucket(client: Any, bucket: str) -> int:
         return 0
 
     supprimes = 0
-    for objet in client.list_objects(bucket, recursive=True):
+    # Liste complete d'abord : on ne supprime pas pendant qu'on pagine.
+    for objet in list(client.list_objects(bucket)):
         client.remove_object(bucket, objet.object_name)
         supprimes += 1
     return supprimes
@@ -265,8 +262,8 @@ def main() -> None:
         print(f"{supprimes} objets supprimes du bucket {settings.s3_bucket}")
     except Exception as exc:
         # `except` large, meme motif : le graphe doit encore etre tente. Le
-        # client leve `S3Error`, mais aussi des erreurs reseau `urllib3` qui
-        # n'en descendent pas. L'echec est nomme et compte.
+        # client leve `ClientError`, mais aussi des erreurs reseau qui n'en
+        # descendent pas. L'echec est nomme et compte.
         print(f"Stockage objet : {exc}")
         echecs.append("Stockage objet")
 

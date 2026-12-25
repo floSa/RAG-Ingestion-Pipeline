@@ -69,13 +69,10 @@ BOUCHONS = {
         "    post = staticmethod(_decorateur)\n"
         "    get = staticmethod(_decorateur)\n"
     ),
-    "minio/__init__.py": (
-        "class Minio:\n"
-        "    def __init__(self, *a, **k):\n        pass\n"
-        "\n"
-        "\n"
-        "class S3Error(Exception):\n    pass\n"
-    ),
+    "boto3.py": "def client(*a, **k):\n    return None\n",
+    "botocore/__init__.py": "",
+    "botocore/config.py": "class Config:\n    def __init__(self, **k):\n        pass\n",
+    "botocore/exceptions.py": "class ClientError(Exception):\n    pass\n",
     "sentence_transformers/__init__.py": (
         "class SentenceTransformer:\n    def __init__(self, *a, **k):\n        pass\n"
     ),

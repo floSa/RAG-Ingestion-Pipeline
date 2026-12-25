@@ -32,7 +32,7 @@ Un paquet abandonné mais permissif reste utilisable en code fermé : le risque 
 | P1 | Plan de sortie de NebulaGraph, avec RAG-Agent-Chat | Stores partagés |
 | P1 | Pré-embarquer les poids OCR et embeddings | Téléchargés au runtime (HF, modelscope.cn) : bloque un site isolé |
 | P2 | Retirer le pin `antlr4 4.9.3` (essai de build) | Semble sans objet |
-| P2 | minio-py → boto3 (déjà prévu dans `livraison.md:847`) | SDK RALENTI |
+| Fait | minio-py → boto3 (25 décembre 2026) | SDK RALENTI |
 | P2 | Ne pas exposer Nebula Studio (7001) ni l'UI Dagster (3002) aux clients | Pas d'authentification native |
 
 ---
@@ -51,7 +51,7 @@ Un paquet abandonné mais permissif reste utilisable en code fermé : le risque 
 | PyYAML | Lecture de `sources.yaml` | 6.0.3 (2025-09) | RALENTI (stable) | MIT | ✅ |
 | requests | HTTP | 2.34.2 | ACTIF | Apache-2.0 | ✅ |
 | pydantic, pydantic-settings | Modèles, réglages | 2.13.4, 2.14.2 | ACTIF | MIT | ✅ |
-| minio (SDK) | Client S3 | 7.2.20 (2025-11) | RALENTI | Apache-2.0 | ✅ |
+| boto3 | Client S3 | 1.45.8 (2026-12-23) | ACTIF | Apache-2.0 | ✅ |
 | **docling** | Extraction de documents | 2.117.0 → 2.146.0 | ACTIF | MIT | ✅ mais 10 avis |
 | docling-core | Modèle de document | 2.89.0 → 2.105.0 | ACTIF | MIT | ✅ |
 | fastapi, uvicorn, python-multipart | API du service | 0.141.1, 0.52.1, 0.0.32 | ACTIF | MIT, BSD-3, Apache-2.0 | ✅ |
@@ -152,7 +152,6 @@ Apache-2.0 : utilisable en code fermé. Palier sans migration : v3.6.0 → v3.8.
 
 | Sujet | Alternative | Licence | Effort | Note |
 |---|---|---|---|---|
-| minio-py | **boto3** 1.43.123 (2026-10-30) | Apache-2.0 | S | Fonctionne avec SeaweedFS |
 | Stockage objet | SeaweedFS (actuel, passer en 4.x), RustFS 1.0.4 | Apache-2.0 | S / M | RustFS est jeune |
 | Stockage objet | Garage v2.5.0 | AGPL-3.0 | M | Serveur séparé non modifié : OK pour votre code, mais livrer l'image impose les obligations AGPL ⚖️ |
 | torch cu121 | **torch CPU 2.15.0** | BSD-3 | S | Retire NVIDIA. Compatibilité transformers/docling non testée. |

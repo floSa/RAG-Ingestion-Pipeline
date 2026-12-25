@@ -17,12 +17,10 @@ Pourquoi par appel direct : un refus S3 (403 `AccessDenied`) remonte chez
 `rag-agent-chat` en 404 sans message, et le corpus parait simplement
 incomplet. Ici, le code HTTP et le code S3 sont imprimes tels quels.
 
-Pourquoi la bibliotheque `minio` (minio-py) : c'est un client S3 generique, et
-celui qu'utilisent `src/docling_service/images.py` et l'agent. `boto3` ou
-`aws s3` valideraient un autre dialecte. minio-py envoie notamment un
-`GetBucketLocation` avant tout echange sur un bucket qu'il ne connait pas
-encore (`Minio._get_region`) : c'est le critere 1, eliminatoire, car une
-passerelle qui ne le sert pas ne sert rien.
+La bibliotheque est `boto3`, celle de `src/docling_service/images.py`. Elle
+n'envoie pas d'elle-meme de `GetBucketLocation` ; d'autres clients S3 le font
+avant tout echange, dont celui de l'agent. Le critere 1 le demande donc
+explicitement, et il est eliminatoire.
 
 Les identifiants viennent de l'environnement, jamais de la ligne de commande :
 un secret passe en argument se lit dans la table des processus.
@@ -47,14 +45,14 @@ import argparse
 import os
 import sys
 import unicodedata
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from io import BytesIO
 from typing import Any
 from urllib.parse import urlsplit
 
-from minio import Minio
-from minio.error import S3Error
+import boto3
+from botocore.config import Config
+from botocore.exceptions import ClientError
 
 # Les cles d'epreuve de l'alphabet `[\w\-./]`, plus ce que le corpus reel
 # contient deja et qui n'en fait pas partie : l'espace, et le deux-points
@@ -141,29 +139,42 @@ def charger_les_reglages(chemin_des_cles: str | None) -> Reglages:
 
 
 def construire(reglages: Reglages, *, ecriture: bool) -> Any:
-    """Construit un client `minio-py`, comme le pipeline et l'agent le font.
-
-    Aucune region n'est fixee au constructeur, volontairement : la fixer
-    supprimerait le `GetBucketLocation` du critere 1, et l'essai passerait sur
-    une passerelle qui ne le sert pas.
-    """
-    return Minio(
-        reglages.endpoint,
-        access_key=reglages.rw_access_key if ecriture else reglages.ro_access_key,
-        secret_key=reglages.rw_secret_key if ecriture else reglages.ro_secret_key,
-        secure=False,
+    """Construit un client `boto3`, avec les memes choix que `images.build_client`."""
+    return boto3.client(
+        "s3",
+        endpoint_url=f"http://{reglages.endpoint}",
+        aws_access_key_id=reglages.rw_access_key if ecriture else reglages.ro_access_key,
+        aws_secret_access_key=reglages.rw_secret_key if ecriture else reglages.ro_secret_key,
+        region_name="us-east-1",
+        config=Config(
+            signature_version="s3v4",
+            s3={"addressing_style": "path"},
+            request_checksum_calculation="when_required",
+            response_checksum_validation="when_required",
+        ),
     )
 
 
 def demander_la_region(client: Any, bucket: str) -> str:
-    """Emet un vrai `GetBucketLocation`, cache de regions vide.
+    """Emet un `GetBucketLocation`. Une region vide se lit `us-east-1`."""
+    return client.get_bucket_location(Bucket=bucket).get("LocationConstraint") or "us-east-1"
 
-    `minio-py` retient la region du bucket au premier appel : sans ce vidage,
-    le deuxieme critere qui la demande ne quitterait plus le processus.
-    """
-    client._region_map.pop(bucket, None)
-    region: str = client._get_region(bucket)
-    return region
+
+def existe(client: Any, bucket: str) -> bool:
+    """Dit si le bucket existe ; tout refus autre qu'un 404 leve."""
+    try:
+        client.head_bucket(Bucket=bucket)
+    except ClientError as exc:
+        if exc.response["ResponseMetadata"]["HTTPStatusCode"] == 404:
+            return False
+        raise
+    return True
+
+
+def cles_sous(client: Any, bucket: str, prefixe: str) -> list[str]:
+    """Toutes les cles sous un prefixe, page par page."""
+    pages = client.get_paginator("list_objects_v2").paginate(Bucket=bucket, Prefix=prefixe)
+    return [objet["Key"] for page in pages for objet in page.get("Contents", [])]
 
 
 def _refus(appel: Callable[[], Any]) -> tuple[bool, str]:
@@ -175,11 +186,10 @@ def _refus(appel: Callable[[], Any]) -> tuple[bool, str]:
         se distingue d'un 404.
     """
     try:
-        resultat = appel()
-        if isinstance(resultat, Iterator) or hasattr(resultat, "__next__"):
-            list(resultat)
-    except S3Error as exc:
-        return True, f"refuse (HTTP {exc.response.status} / {exc.code})"
+        appel()
+    except ClientError as exc:
+        statut = exc.response["ResponseMetadata"]["HTTPStatusCode"]
+        return True, f"refuse (HTTP {statut} / {exc.response['Error']['Code']})"
     except Exception as exc:  # noqa: BLE001 - tout refus non-S3 compte aussi
         return True, f"refuse ({type(exc).__name__}: {exc})"
     return False, "ACCEPTE -- le jeu lecture seule a pu faire l'operation"
@@ -207,7 +217,7 @@ def critere_2(reglages: Reglages, rw: Any, ro: Any) -> Verdict:
         raise EchecDeCritereError("les deux jeux portent la meme cle d'acces")
     observations = []
     for nom, client in (("ecriture", rw), ("lecture seule", ro)):
-        seaux = [seau.name for seau in client.list_buckets()]
+        seaux = client.list_buckets()["Buckets"]
         observations.append(f"{nom} : authentifie, {len(seaux)} bucket(s) visible(s)")
     return Verdict(
         2,
@@ -221,24 +231,19 @@ def critere_2(reglages: Reglages, rw: Any, ro: Any) -> Verdict:
 def critere_3(reglages: Reglages, rw: Any, ro: Any) -> Verdict:
     """Le jeu lecture seule lit : region, listage, objet, metadonnees."""
     temoin = "essai/critere-3-temoin.bin"
-    rw.put_object(reglages.bucket, temoin, BytesIO(b"temoin"), 6)
+    rw.put_object(Bucket=reglages.bucket, Key=temoin, Body=b"temoin")
     observations = [f"region : « {demander_la_region(ro, reglages.bucket)} »"]
-    listage = list(ro.list_objects(reglages.bucket, prefix="essai/", recursive=True))
+    listage = cles_sous(ro, reglages.bucket, "essai/")
     observations.append(f"ListBucket : {len(listage)} objet(s) sous « essai/ »")
-    reponse = ro.get_object(reglages.bucket, temoin)
-    try:
-        corps = reponse.read()
-    finally:
-        reponse.close()
-        reponse.release_conn()
+    corps = ro.get_object(Bucket=reglages.bucket, Key=temoin)["Body"].read()
     if corps != b"temoin":
         raise EchecDeCritereError(f"GetObject rend {corps!r} au lieu de b'temoin'")
     observations.append("GetObject : 6 octets, identiques")
-    stat = ro.stat_object(reglages.bucket, temoin)
-    observations.append(f"StatObject : taille {stat.size}")
+    entete = ro.head_object(Bucket=reglages.bucket, Key=temoin)
+    observations.append(f"HeadObject : taille {entete['ContentLength']}")
     return Verdict(
         3,
-        "Le jeu lecture seule : GetBucketLocation, ListBucket, GetObject, StatObject",
+        "Le jeu lecture seule : GetBucketLocation, ListBucket, GetObject, HeadObject",
         True,
         "les quatre lectures passent",
         observations=observations,
@@ -249,17 +254,15 @@ def critere_4(reglages: Reglages, rw: Any, ro: Any) -> Verdict:
     """Adresses path-style : `scheme://host[:port]/<bucket>/<objet>`."""
     del ro
     vues: list[str] = []
-    origine = rw._http.urlopen
 
-    def espion(methode: str, url: str, **kwargs: Any) -> Any:
-        vues.append(url)
-        return origine(methode, url, **kwargs)
+    def espion(request: Any, **_: Any) -> None:
+        vues.append(request.url)
 
-    rw._http.urlopen = espion
+    rw.meta.events.register("before-send.s3", espion)
     try:
-        rw.stat_object(reglages.bucket, "essai/critere-3-temoin.bin")
+        rw.head_object(Bucket=reglages.bucket, Key="essai/critere-3-temoin.bin")
     finally:
-        rw._http.urlopen = origine
+        rw.meta.events.unregister("before-send.s3", espion)
     if not vues:
         raise EchecDeCritereError("aucune URL observee : l'espion n'a rien capte")
     url = vues[-1]
@@ -287,37 +290,34 @@ def critere_5(reglages: Reglages, rw: Any, ro: Any) -> Verdict:
     seau_neuf = f"{reglages.bucket}-essai-make-bucket"
     objet = "essai/critere-5.bin"
 
-    if not rw.bucket_exists(reglages.bucket):
-        raise EchecDeCritereError(f"bucket_exists dit faux sur « {reglages.bucket} »")
-    observations.append("ecriture / bucket_exists : vrai")
+    if not existe(rw, reglages.bucket):
+        raise EchecDeCritereError(f"HeadBucket dit 404 sur « {reglages.bucket} »")
+    observations.append("ecriture / HeadBucket : present")
 
-    if rw.bucket_exists(seau_neuf):
-        rw.remove_bucket(seau_neuf)
-    rw.make_bucket(seau_neuf)
-    observations.append(f"ecriture / make_bucket : « {seau_neuf} » cree")
-    rw.remove_bucket(seau_neuf)
+    if existe(rw, seau_neuf):
+        rw.delete_bucket(Bucket=seau_neuf)
+    rw.create_bucket(Bucket=seau_neuf)
+    observations.append(f"ecriture / CreateBucket : « {seau_neuf} » cree")
+    rw.delete_bucket(Bucket=seau_neuf)
 
-    rw.put_object(reglages.bucket, objet, BytesIO(b"critere 5"), 9)
-    observations.append("ecriture / put_object : 9 octets")
-    trouves = [
-        objet.object_name
-        for objet in rw.list_objects(reglages.bucket, prefix="essai/", recursive=True)
-    ]
+    rw.put_object(Bucket=reglages.bucket, Key=objet, Body=b"critere 5")
+    observations.append("ecriture / PutObject : 9 octets")
+    trouves = cles_sous(rw, reglages.bucket, "essai/")
     if objet not in trouves:
-        raise EchecDeCritereError(f"list_objects ne rend pas « {objet} »")
-    observations.append(f"ecriture / list_objects : {len(trouves)} objet(s)")
-    rw.remove_object(reglages.bucket, objet)
-    observations.append("ecriture / remove_object : fait")
+        raise EchecDeCritereError(f"ListObjectsV2 ne rend pas « {objet} »")
+    observations.append(f"ecriture / ListObjectsV2 : {len(trouves)} objet(s)")
+    rw.delete_object(Bucket=reglages.bucket, Key=objet)
+    observations.append("ecriture / DeleteObject : fait")
 
     refus = (
-        ("make_bucket", lambda: ro.make_bucket(f"{reglages.bucket}-interdit")),
+        ("CreateBucket", lambda: ro.create_bucket(Bucket=f"{reglages.bucket}-interdit")),
         (
-            "put_object",
-            lambda: ro.put_object(reglages.bucket, "essai/interdit.bin", BytesIO(b"x"), 1),
+            "PutObject",
+            lambda: ro.put_object(Bucket=reglages.bucket, Key="essai/interdit.bin", Body=b"x"),
         ),
         (
-            "remove_object",
-            lambda: ro.remove_object(reglages.bucket, "essai/critere-3-temoin.bin"),
+            "DeleteObject",
+            lambda: ro.delete_object(Bucket=reglages.bucket, Key="essai/critere-3-temoin.bin"),
         ),
     )
     echecs: list[str] = []
@@ -329,11 +329,9 @@ def critere_5(reglages: Reglages, rw: Any, ro: Any) -> Verdict:
     if echecs:
         raise EchecDeCritereError(f"le jeu lecture seule a pu : {', '.join(echecs)}")
 
-    # `bucket_exists` et `list_objects` restent permis en lecture seule : ils
+    # `HeadBucket` et `ListObjectsV2` restent permis en lecture seule : ils
     # relevent du critere 3, et les refuser casserait l'agent.
-    observations.append(
-        "lecture seule / bucket_exists et list_objects : permis, c'est le critere 3"
-    )
+    observations.append("lecture seule / HeadBucket et ListObjectsV2 : permis, c'est le critere 3")
     return Verdict(
         5,
         "Les cinq ecritures avec le jeu ecriture, "
@@ -351,12 +349,9 @@ def critere_6(reglages: Reglages, rw: Any, ro: Any) -> Verdict:
     ecrites: list[str] = []
     for index, cle in enumerate(reglages.cles):
         complete = prefixe + cle
-        rw.put_object(reglages.bucket, complete, BytesIO(f"{index}".encode()), len(str(index)))
+        rw.put_object(Bucket=reglages.bucket, Key=complete, Body=str(index).encode())
         ecrites.append(complete)
-    relues = {
-        objet.object_name
-        for objet in rw.list_objects(reglages.bucket, prefix=prefixe, recursive=True)
-    }
+    relues = set(cles_sous(rw, reglages.bucket, prefixe))
     perdues = [cle for cle in ecrites if cle not in relues]
     if perdues:
         exemple = perdues[0]
@@ -367,14 +362,14 @@ def critere_6(reglages: Reglages, rw: Any, ro: Any) -> Verdict:
             f"{len(perdues)} cle(s) ne reviennent pas a l'identique, p.ex. {exemple!r}{indice}"
         )
     for cle in ecrites:
-        rw.stat_object(reglages.bucket, cle)
+        rw.head_object(Bucket=reglages.bucket, Key=cle)
     for cle in ecrites:
-        rw.remove_object(reglages.bucket, cle)
+        rw.delete_object(Bucket=reglages.bucket, Key=cle)
     return Verdict(
         6,
         "Alphabet des cles preserve a l'aller-retour",
         True,
-        f"{len(ecrites)} cles ecrites, listees et statees a l'identique",
+        f"{len(ecrites)} cles ecrites, listees et relues a l'identique",
         observations=[
             f"dont {len(CLES_D_EPREUVE)} cles d'epreuve "
             f"et {len(reglages.cles) - len(CLES_D_EPREUVE)} cles reelles du corpus"
@@ -386,7 +381,7 @@ def critere_7(reglages: Reglages, rw: Any, ro: Any) -> Verdict:
     """Les droits mesures par APPEL DIRECT : le code HTTP, pas l'ecran."""
     del rw
     refuse, detail = _refus(
-        lambda: ro.put_object(reglages.bucket, "essai/critere-7.bin", BytesIO(b"x"), 1)
+        lambda: ro.put_object(Bucket=reglages.bucket, Key="essai/critere-7.bin", Body=b"x")
     )
     if not refuse:
         raise EchecDeCritereError("le jeu lecture seule a pu ecrire")
@@ -423,14 +418,14 @@ def preparer_le_bucket(reglages: Reglages, rw: Any) -> None:
     n'est pas celle du critere 1 : l'essai serait rouge sans rien dire de la
     passerelle.
     """
-    if not rw.bucket_exists(reglages.bucket):
-        rw.make_bucket(reglages.bucket)
+    if not existe(rw, reglages.bucket):
+        rw.create_bucket(Bucket=reglages.bucket)
 
 
 def nettoyer(reglages: Reglages, rw: Any) -> None:
     """Retire ce que l'essai a depose. Il ne laisse rien derriere lui."""
-    for objet in rw.list_objects(reglages.bucket, prefix="essai/", recursive=True):
-        rw.remove_object(reglages.bucket, objet.object_name)
+    for cle in cles_sous(rw, reglages.bucket, "essai/"):
+        rw.delete_object(Bucket=reglages.bucket, Key=cle)
 
 
 def main() -> int:
