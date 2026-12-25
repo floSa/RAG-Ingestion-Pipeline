@@ -363,7 +363,7 @@
       "id": "T7",
       "constat": "rien ne prouve que la ligne est une donnee",
       "fichier": "src/docling_service/tableaux.py",
-      "motif": "return not noms & set(b.textes[0]) and _est_une_donnee(corps, b.textes[0])",
+      "motif": "return not noms & set(b.textes[0]) and _commence_par_une_donnee(corps, b.textes)",
       "remplacement": "return True",
       "fichier_de_test": "tests/unit/test_tableaux.py",
       "test": "test_au_moindre_doute"
@@ -507,7 +507,7 @@
       "id": "T23",
       "constat": "une valeur deja vue ne prouve plus rien",
       "fichier": "src/docling_service/tableaux.py",
-      "motif": "elif colonne and texte in avant:",
+      "motif": "elif colonne and texte in avant and any(li[colonne] in avant for li in suite[1:]):",
       "remplacement": "elif False:",
       "fichier_de_test": "tests/unit/test_tableaux.py",
       "test": "test_une_valeur_deja_vue"
@@ -543,8 +543,8 @@
       "id": "T27",
       "constat": "reprendre un nom de colonne n'arrete plus rien",
       "fichier": "src/docling_service/tableaux.py",
-      "motif": "return not noms & set(b.textes[0]) and _est_une",
-      "remplacement": "return _est_une",
+      "motif": "return not noms & set(b.textes[0]) and _commence",
+      "remplacement": "return _commence",
       "fichier_de_test": "tests/unit/test_tableaux.py",
       "test": "test_au_moindre_doute"
     },
@@ -565,6 +565,15 @@
       "remplacement": "bool(signes) and 2",
       "fichier_de_test": "tests/unit/test_tableaux.py",
       "test": "test_des_nombres_qui_sont"
+    },
+    {
+      "id": "T30",
+      "constat": "un seul mot commun prouve une suite",
+      "fichier": "src/docling_service/tableaux.py",
+      "motif": " and any(li[colonne] in avant for li in suite[1:]):",
+      "remplacement": ":",
+      "fichier_de_test": "tests/unit/test_tableaux.py",
+      "test": "test_un_mot_commun_isole"
     }
   ]
 }

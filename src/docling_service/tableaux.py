@@ -243,17 +243,21 @@ def est_la_suite(a: Morceau, b: Morceau) -> bool:
     # Reste a prouver que cette ligne est une donnee. L'avis de Docling ne suffit
     # pas : il ne voit pas toujours l'en-tete maigre d'un tableau de textes.
     noms = {texte for ligne in a.textes[:n] for texte in ligne if texte}
-    return not noms & set(b.textes[0]) and _est_une_donnee(corps, b.textes[0])
+    return not noms & set(b.textes[0]) and _commence_par_une_donnee(corps, b.textes)
 
 
-def _est_une_donnee(corps: Sequence[Sequence[str]], ligne: Sequence[str]) -> bool:
-    """Vrai si la ligne ne peut pas etre un en-tete.
+def _commence_par_une_donnee(
+    corps: Sequence[Sequence[str]], suite: Sequence[Sequence[str]]
+) -> bool:
+    """Vrai si la premiere ligne de ``suite`` ne peut pas etre un en-tete.
 
     Une preuve suffit :
 
     - son nom suit la forme des precedents, au numero pres (« Pompe 7 », puis
       « Pompe 8 ») ;
-    - une de ses valeurs est deja dans la meme colonne (« en service ») ;
+    - une de ses valeurs est deja dans la meme colonne (« en service »), et une
+      ligne plus bas en reprend une aussi : un seul mot commun ne suffit pas,
+      « Date » est une valeur dans une liste de champs et un nom ailleurs ;
     - elle remplit d'un nombre une colonne de nombres ;
     - elle n'a ni nom de ligne ni toutes ses cases, et rien n'y commence par une
       majuscule : c'est la fin d'une ligne coupee.
@@ -261,6 +265,7 @@ def _est_une_donnee(corps: Sequence[Sequence[str]], ligne: Sequence[str]) -> boo
     Une annee ne prouve rien, ni des nombres a intervalle regulier (« 36, 38,
     40 ») : ce sont aussi des noms de colonnes.
     """
+    ligne = suite[0]
     if not ligne[0] and "" in ligne[1:]:
         return not any(texte[:1].isupper() for texte in ligne)
     forme = _forme(ligne[0])
@@ -276,7 +281,7 @@ def _est_une_donnee(corps: Sequence[Sequence[str]], ligne: Sequence[str]) -> boo
         if _nature([texte]) == "nombre":
             if _nature(avant) == "nombre":
                 nombres.append(texte)
-        elif colonne and texte in avant:
+        elif colonne and texte in avant and any(li[colonne] in avant for li in suite[1:]):
             return True
     return bool(nombres) and not _intervalle_regulier(nombres)
 

@@ -219,6 +219,16 @@ def test_une_annee_deja_vue_ne_prouve_rien() -> None:
     assert suivi.passer(_table(pages, 2, 60, [["Poste", "1998"], ["a", "3"]]), pages) is False
 
 
+def test_un_mot_commun_isole_ne_prouve_rien() -> None:
+    """« Date » est une valeur du premier tableau et un en-tete du second."""
+    champs = [["Champ", "Type"], ["nom", "texte"], ["jour", "Date"], ["fin", "Date"]]
+    pages, suivi = _pages(), Suivi()
+    b = _table(pages, 2, 60, [["Reunion", "Date"], ["Budget", "3 mars"]])
+    suivi.passer(_table(pages, 1, 680, champs, GRAS), pages)
+
+    assert suivi.passer(b, pages) is False
+
+
 TAILLES = [["Ville", "Est", "Sud", "Nord"], ["Olm", "3", "9", "4"], ["Vern", "8", "2", "7"]]
 
 
@@ -348,3 +358,47 @@ def test_un_tableau_vide_ou_sans_place_ne_fait_rien() -> None:
     assert suivi.passer(vide, pages) is False
     assert suivi.passer(sans_place, pages) is False
     assert suivi.passer(_table(pages, 2, 60, SUITE), pages) is False
+
+
+# Des tableaux inventes, de meme largeur. Chacun suit chaque autre, en-tete maigre :
+# aucun ne doit recevoir l'en-tete du precedent.
+DISTINCTS = [
+    [["Modele", "36", "38", "40"], ["Veste", "14", "9", "3"], ["Jupe", "7", "22", "5"]],
+    [
+        ["Equipe", "Joues", "Gagnes", "Points"],
+        ["Lynx", "18", "11", "35"],
+        ["Ours", "17", "9", "30"],
+    ],
+    [["Poste", "2030", "2031", "2032"], ["Loyer", "110", "120", "135"], ["Eau", "12", "15", "9"]],
+    [
+        ["Site", "Ouvert", "Ferme", "Places"],
+        ["Olm", "1951", "1996", "40"],
+        ["Vern", "2030", "2031", "66"],
+    ],
+    [["Secteur", "T1", "T2", "T3"], ["Bois", "41", "39", "52"], ["Cuir", "12", "19", "8"]],
+    [["Atelier", "1", "2", "3"], ["Forge", "8", "3", "1"], ["Encre", "4", "4", "6"]],
+    [
+        ["Plat", "Cuisson", "Prix", "Avis"],
+        ["Flan", "four", "4,50", "bon"],
+        ["Riz", "eau", "2,10", "bon"],
+    ],
+    [
+        ["Mot", "Langue", "Sens", "Genre"],
+        ["aket", "norvin", "eau", "f"],
+        ["bol", "sudan", "pain", "m"],
+    ],
+]
+
+
+def test_aucun_tableau_distinct_n_est_pris_pour_une_suite() -> None:
+    fausses = []
+    for premier in DISTINCTS:
+        for second in DISTINCTS:
+            if premier is second:
+                continue
+            pages, suivi = _pages(), Suivi()
+            suivi.passer(_table(pages, 1, 680, premier, GRAS), pages)
+            if suivi.passer(_table(pages, 2, 60, second), pages):
+                fausses.append((premier[0], second[0]))
+
+    assert fausses == []
