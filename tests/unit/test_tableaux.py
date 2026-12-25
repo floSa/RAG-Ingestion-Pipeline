@@ -237,7 +237,7 @@ TAILLES = [["Ville", "Est", "Sud", "Nord"], ["Olm", "3", "9", "4"], ["Vern", "8"
     [
         (["Taille", "36", "38", "40"], False),
         (["Tour", "1", "2", ""], False),
-        (["Secteur", "T1", "T2", "T4"], False),
+        (["Secteur", "T4", "T1", "T2"], False),
         (["Pointure", "37", "39", "42"], False),
         (["Seuil", "10 %", "50 %", "90 %"], False),
         (["Age", "0-5", "6-12", "13-18"], False),
