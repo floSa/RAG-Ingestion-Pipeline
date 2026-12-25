@@ -292,6 +292,8 @@ services:
       - docling_models:/tmp/.cache
     env_file: .env
     environment:
+      # onnxruntime (lecture des scans) envoie par defaut des mesures d'usage a Microsoft.
+      ORT_DISABLE_TELEMETRY: 1
       # LES IDENTIFIANTS SONT DERIVES DU JEU RW, PAS RECOPIES DANS LE `.env`.
       # `SEAWEEDFS_RW_*` declare les identites du SERVEUR, quelques lignes plus
       # haut dans ce meme fichier ; `S3_ACCESS_KEY` / `S3_SECRET_KEY` sont ce
