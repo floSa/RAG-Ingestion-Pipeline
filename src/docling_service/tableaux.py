@@ -17,6 +17,7 @@ par leurs attributs.
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
@@ -29,6 +30,9 @@ HAUT_DE_PAGE = 0.2
 ECART_DE_COLONNE = 6.0
 # Au-dela, ce que Docling prend pour un en-tete est sans doute des donnees.
 LIGNES_D_ENTETE_MAX = 3
+
+# Une annee est un nombre, et aussi un nom de colonne courant.
+ANNEE = re.compile(r"(19|20|21)\d\d")
 
 # Aspect d'une ligne : police, taille, couleur du texte, couleur du fond.
 Style = tuple[str, float, int, tuple[int, ...]]
@@ -229,7 +233,26 @@ def est_la_suite(a: Morceau, b: Morceau) -> bool:
         for textes in ([b.textes[0][colonne]], [ligne[colonne] for ligne in b.textes]):
             if {avant, _nature(textes)} == {"nombre", "texte"}:
                 return False
-    return True
+
+    # Docling prend cette ligne pour un en-tete : il faut une preuve du contraire.
+    return b.lignes_d_entete == 0 or _est_une_donnee(corps, b.textes[0])
+
+
+def _est_une_donnee(corps: Sequence[Sequence[str]], ligne: Sequence[str]) -> bool:
+    """Vrai si la ligne ne peut pas etre un en-tete.
+
+    Deux preuves : elle remplit d'un nombre, autre qu'une annee, une colonne de
+    nombres ; ou elle n'a ni nom de ligne ni toutes ses cases, ce qui est la fin
+    d'une ligne coupee (un en-tete ne laisse vide que son coin).
+    """
+    if not ligne[0] and "" in ligne[1:]:
+        return True
+    nombres = [
+        texte
+        for colonne, texte in enumerate(ligne)
+        if _nature([texte]) == "nombre" and _nature([li[colonne] for li in corps]) == "nombre"
+    ]
+    return bool(nombres) and not any(ANNEE.fullmatch(texte) for texte in nombres)
 
 
 def donner_l_entete(table: Any, a: Morceau) -> None:
@@ -243,21 +266,30 @@ def donner_l_entete(table: Any, a: Morceau) -> None:
         a: Morceau precedent.
     """
     n = a.lignes_d_entete
-    cellules = []
-    for cellule in table.data.table_cells:
-        textes = {"text": cellule.text}
-        if cellule.start_row_offset_idx == cellule.start_col_offset_idx == 0:
-            textes["text"] = cellule.text.strip() or a.textes[-1][0]
-        cellules.append(
-            cellule.model_copy(
-                update={
-                    **textes,
-                    "start_row_offset_idx": cellule.start_row_offset_idx + n,
-                    "end_row_offset_idx": cellule.end_row_offset_idx + n,
-                    "column_header": False,
-                }
-            )
+    # Docling ne rend pas les cases vides : le nom manquant est une case a creer.
+    cellules = [c for c in table.data.table_cells if c.text.strip()]
+    if not any(c.start_row_offset_idx == c.start_col_offset_idx == 0 for c in cellules):
+        coin = {
+            "text": a.textes[-1][0],
+            "bbox": None,
+            "row_span": 1,
+            "col_span": 1,
+            "start_row_offset_idx": 0,
+            "end_row_offset_idx": 1,
+            "start_col_offset_idx": 0,
+            "end_col_offset_idx": 1,
+        }
+        cellules.insert(0, cellules[0].model_copy(update=coin))
+    cellules = [
+        c.model_copy(
+            update={
+                "start_row_offset_idx": c.start_row_offset_idx + n,
+                "end_row_offset_idx": c.end_row_offset_idx + n,
+                "column_header": False,
+            }
         )
+        for c in cellules
+    ]
     # Sans boite : ces cellules viennent d'une autre page.
     table.data.table_cells = [c.model_copy(update={"bbox": None}) for c in a.entete] + cellules
     table.data.num_rows += n

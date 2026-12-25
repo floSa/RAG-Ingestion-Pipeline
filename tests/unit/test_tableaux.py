@@ -163,9 +163,12 @@ def test_un_en_tete_de_deux_lignes_est_repris_en_entier() -> None:
     assert _lignes(b) == [TETE, ["", "(m3/h)", ""], *SUITE]
 
 
-def test_la_fin_d_une_ligne_coupee_prend_le_nom_de_sa_ligne() -> None:
+@pytest.mark.parametrize("absente", [True, False], ids=["case-absente", "case-vide"])
+def test_la_fin_d_une_ligne_coupee_prend_le_nom_de_sa_ligne(absente: bool) -> None:
     pages, suivi = _pages(), Suivi()
     b = _table(pages, 2, 60, [["", "", "depuis mardi"], *SUITE])
+    if absente:  # Docling ne rend pas toujours les cases vides
+        b.data.table_cells = [c for c in b.data.table_cells if c.text]
     suivi.passer(_premier(pages), pages)
 
     assert suivi.passer(b, pages) is True
@@ -187,6 +190,16 @@ def test_la_legende_du_dessus_ne_termine_pas_le_tableau() -> None:
     assert suivi.passer(_table(pages, 2, 60, SUITE), pages) is True
 
 
+TEXTES = [["Pompe D", "", "marche"], ["Pompe E", "7", "arret"]]
+
+
+def test_docling_ne_voit_pas_d_en_tete_un_texte_suffit() -> None:
+    pages, suivi = _pages(), Suivi()
+    suivi.passer(_premier(pages), pages)
+
+    assert suivi.passer(_table(pages, 2, 60, TEXTES, entetes=0), pages) is True
+
+
 @pytest.mark.parametrize(
     ("premier", "second"),
     [
@@ -203,6 +216,13 @@ def test_la_legende_du_dessus_ne_termine_pas_le_tableau() -> None:
             {},
             {"lignes": [["Pompe D", "31", ""], ["Pompe E", "7", "5"]]},
             id="nombres-sur-texte-plus-bas",
+        ),
+        pytest.param({}, {"lignes": TEXTES}, id="en-tete-selon-docling-sans-nombre"),
+        pytest.param(
+            {}, {"lignes": [["Pompe", "2031", "Etat"], *SUITE]}, id="annee-en-guise-d-en-tete"
+        ),
+        pytest.param(
+            {}, {"lignes": [["", "Debit", "Etat"], ["Pompe E", "", "arret"]]}, id="coin-vide"
         ),
         pytest.param({}, {"decalages": (0, 40, 0)}, id="colonnes-decalees"),
         pytest.param({}, {"lignes": [["a", "1"], ["b", "2"]]}, id="nombre-de-colonnes"),

@@ -28,7 +28,15 @@ from bs4 import BeautifulSoup
 if TYPE_CHECKING:
     from docling.document_converter import DocumentConverter
 
-from src.docling_service import images, language, matter, ranking, storage, tableaux
+from src.docling_service import (
+    images,
+    language,
+    matter,
+    ranking,
+    storage,
+    tableaux,
+    tableaux_image,
+)
 from src.docling_service.elements import (
     VISUAL_LABELS,
     DocumentAccumulator,
@@ -626,6 +634,8 @@ def _extract_pdf(
                     body_size,
                     size_ranks,
                     suivi,
+                    # Un scan est deja lu tout entier par OCR.
+                    not besoin_ocr,
                 )
             except Exception as exc:
                 # Une page illisible ne doit pas condamner les 399 autres :
@@ -947,11 +957,13 @@ def _convert_batch(
     body_size: float = 0.0,
     size_ranks: dict[float, int] | None = None,
     suivi: tableaux.Suivi | None = None,
+    lire_les_images: bool = False,
 ) -> tuple[list[dict[str, Any]], Any, tuple[int, int]]:
     """Convertit une plage de pages et construit ses elements.
 
     ``suivi`` complete les tableaux coupes par un saut de page avant que leur
     texte soit lu : les elements et les passages en sortent ensemble.
+    ``lire_les_images`` lit par OCR les tableaux inseres comme image.
 
     Returns:
         Les elements du lot, le document Docling converti — necessaire au
@@ -964,6 +976,10 @@ def _convert_batch(
     repli = ranking.fallback_rank(rangs)
     titres = inclassables = 0
 
+    lus: set[str] = set()
+    if lire_les_images:
+        lus = tableaux_image.completer(result.document, document, converter, stem)
+
     for item, _ in result.document.iterate_items():
         if suivi is not None and suivi.passer(item, document):
             logger.info("[%s] suite de tableau reconnue : en-tete repris", stem)
@@ -973,7 +989,12 @@ def _convert_batch(
             # Le compteur lit le repli a la meme source que la decision : le
             # recalculer ici compterait autre chose que ce qui est attribue.
             inclassables += int(rang == repli)
-        element = accumulator.add_item(item, result.document, heading_rank=rang)
+        element = accumulator.add_item(
+            item,
+            result.document,
+            heading_rank=rang,
+            marque=tableaux_image.MARQUE if item.self_ref in lus else "",
+        )
         if element["label"] in VISUAL_LABELS and element["bbox"]:
             poser_le_media(
                 element,

@@ -195,6 +195,7 @@ class TestUnLotPdfEnEchecRetireLeDocumentPartiel:
             body_size: Any,
             size_ranks: Any,
             suivi: Any,
+            lire_les_images: Any,
         ) -> Any:
             trace["convertis"].append((start_page, end_page))
             trace["suivis"].append(suivi)
@@ -434,6 +435,7 @@ class TestLeCompteurDePagesPerduesEstGardeASonSiteDAppel:
             body_size: Any,
             size_ranks: Any,
             suivi: Any,
+            lire_les_images: Any,
         ) -> Any:
             # Chaque element couvre sa page et la suivante, et aucun element ne
             # prend les pages paires pour page d'entree.
