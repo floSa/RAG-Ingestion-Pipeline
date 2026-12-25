@@ -32,7 +32,7 @@ sur PyPI. Elle **n'exige pas de GPU** : sans runtime nvidia, `torch` retombe sur
 le processeur. `accelerate` est épinglé en 1.15.0 : la 1.16 exige torch 2.6, et `pip`
 remplaçait alors torch 2.5.1 par la dernière version de PyPI. Les autres versions sont épinglées dans
 `src/docling_service/requirements.txt` (`docling==2.117.0`,
-`chromadb==1.5.9`, `minio==7.2.20`, `pymupdf==1.28.0`,
+`chromadb==1.5.9`, `boto3==1.45.8`, `pymupdf==1.28.0`,
 `sentence-transformers==5.6.1`…).
 
 ## Ressources
@@ -175,7 +175,7 @@ Les quatorze : `anchoring.py`, `chunking.py`, `elements.py`, `embedding.py`,
 `nebula.py`, `ngql.py`, `ranking.py`, `storage.py`, `vectors.py`.
 
 **Les quatre autres** : `extraction.py` (`bs4`),
-`images.py` (`minio`, la bibliothèque cliente S3), `main.py` (`fastapi`),
+`images.py` (`boto3` et `botocore`, le client S3), `main.py` (`fastapi`),
 `settings.py` (`pydantic_settings`).
 
 `embedding.py`, `nebula.py` et `vectors.py` figurent parmi les quatorze parce
@@ -185,7 +185,7 @@ que leurs imports lourds (`sentence_transformers`, `nebula3`, `chromadb`) sont
 ces paquets, absents du venv du dépôt (registre §3.4, §4.4, §4.28.d).
 
 Ce compte n'est pas celui des modules **inimportables** côté hôte. `bs4`,
-`minio` et `pydantic_settings` sont dans le venv du dépôt : trois des quatre
+`boto3` et `pydantic_settings` sont dans le venv du dépôt : trois des quatre
 s'importent donc quand même. Seul `main.py` ne s'importe pas (`fastapi` est
 absent du venv). Cette propriété est vérifiée par
 `tests/unit/test_importabilite_cote_hote.py`.

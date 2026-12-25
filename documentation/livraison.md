@@ -19,11 +19,6 @@
 > 2026, 08:15 UTC. Le code ne nomme aucun serveur : il parle à une **passerelle
 > S3** par un client générique, et seule `S3_ENDPOINT` désigne le serveur. Lire
 > le [§6](#6-à-savoir-avant-de-toucher) avant de modifier une pile en service.
->
-> *Historique : MinIO a été retiré et supprimé le 25 septembre 2026, entre
-> 13:36 et 13:55 UTC — compte rendu :
-> [`campagnes/2026-09-25-retrait-du-stockage-precedent.md`](campagnes/2026-09-25-retrait-du-stockage-precedent.md), §11 ;
-> historique du remplacement : [`services/stockage_objet.md`](services/stockage_objet.md).*
 
 ---
 
@@ -113,6 +108,7 @@ variable. Aucune valeur n'est écrite ici : `.env` n'est pas versionné.
 | `AGENT_SERVICE_URL` | destination du `POST /reindex`. Vide : appel désactivé, annoncé au démarrage |
 | `AGENT_API_KEY` | seulement si l'agent tourne avec sa propre clé |
 | `SOURCE_DIR` | optionnel, défaut `/opt/dagster/app/Datas` |
+| `TORCH_VARIANT` | optionnel, lu à la construction de l'image Docling : `cu121` (défaut) ou `cpu`, sans CUDA |
 
 Générer les quatre `SEAWEEDFS_*` :
 
@@ -252,7 +248,7 @@ Trois protections encadrent la purge :
 
 ```bash
 docker compose run --rm --no-deps -T -e PYTHONPATH=/app -w /app \
-  docling-service python -m src.wipe_stores
+  docling-service python -m src.wipe_stores --oui
 ```
 
 **Puis, obligatoirement :**
@@ -273,10 +269,11 @@ INFO [src.docling_service.nebula] Schema semantique NebulaGraph pret.
 **Ne pas redémarrer `agent-api` après une purge** (détail au
 [§6.6](#66-après-une-purge-ne-pas-redémarrer-lagent)).
 
-**Le compte annoncé par la purge est un point d'arrêt.** Sur la pile en
-service, elle doit annoncer **212 objets supprimés**, sous l'adresse
-`seaweedfs:8333` qu'elle vient d'afficher. Un autre compte ou une autre adresse
-arrête la procédure : ne pas réingérer tant que l'écart n'est pas expliqué.
+**Le compte annoncé par la purge est un point d'arrêt.** Relever le nombre
+d'objets juste avant, avec `python -m src.verify_data` : la purge doit annoncer
+le même, sous l'adresse `seaweedfs:8333` qu'elle vient d'afficher. Sur un
+stockage neuf, c'est **0**. Un autre compte ou une autre adresse arrête la
+procédure : ne pas réingérer tant que l'écart n'est pas expliqué.
 
 > `wipe_stores` n'est pas exécuté par ce document, parce qu'il écrit. Voir le
 > [§9](#9-chaque-commande-de-ce-document--exécutée-ou-non).
@@ -343,6 +340,10 @@ s'appelle désormais
 `test_the_absence_of_h2_is_shared_by_seven_chapters_so_it_explains_nothing`.
 
 ### 4.2 Les huit comptes, et l'empreinte des clés
+
+Ces chiffres sont ceux du corpus du 25 septembre 2026 (23 documents, 212 images).
+Avec d'autres documents, ils changent : reprendre alors la recette, pas les
+valeurs.
 
 Compter les sommets par `MATCH … RETURN count(n)`, **tag par tag**. Ne pas
 utiliser `SHOW STATS`, qui rend 0 sur un space peuplé.
@@ -451,10 +452,10 @@ docker run --rm --network rag_network \
   -e ESSAI_S3_RW_ACCESS_KEY -e ESSAI_S3_RW_SECRET_KEY \
   -e ESSAI_S3_RO_ACCESS_KEY -e ESSAI_S3_RO_SECRET_KEY \
   -v "$PWD":/w:ro -w /w python:3.12-slim \
-  sh -c "pip install -q minio==7.2.20 && python scripts/campagne/essayer-la-passerelle-s3.py"
+  sh -c "pip install -q boto3==1.45.8 && python scripts/campagne/essayer-la-passerelle-s3.py"
 ```
 
-`minio==7.2.20` est la version épinglée par `pyproject.toml` et
+`boto3==1.45.8` est la version épinglée par `pyproject.toml` et
 `src/docling_service/requirements.txt`.
 
 Code de sortie : `0` si les sept premiers critères passent, `1` dès qu'un seul
@@ -693,7 +694,8 @@ du mauvais stockage.
 - Test : `tests/unit/test_settings.py::TestLAdresseDuStockageObjetNAAucunDefaut`,
   qui couvre les **deux** classes de réglages (les deux construisent un client).
 
-**Seconde protection** : `wipe_stores` affiche l'adresse qu'il va vider, avant
+**Seconde protection** : sans `--oui`, `wipe_stores` affiche ses cibles, ne vide
+rien et sort en 2. Avec `--oui`, il affiche l'adresse qu'il va vider, avant
 le compte (`--- Stockage objet (seaweedfs:8333) ---`).
 
 **Les identifiants ne sont écrits qu'une fois.** `SEAWEEDFS_RW_*` déclare les
@@ -825,6 +827,10 @@ de la page.
 | 71 pages, 3 tableaux | 365 | 243 | 238 | 3 |
 | 280 pages, 17 tableaux | 2 805 | 2 562 | 2 510 | 11 |
 
+Comptes relevés le 24 décembre 2026 en mode rapide. Le mode précis, retenu
+depuis, change encore le texte de certains tableaux, donc l'identifiant de ces
+éléments ([mesures](extraction_donnees.md#tableaux-des-pdf)).
+
 - Un jeu de questions qui désigne un élément de ces pages est à refaire. Les
   4 identifiants de PDF du jeu du 2 septembre 2026 sont tous conservés.
 - L'instantané du 24 septembre 2026
@@ -918,13 +924,10 @@ et inscrits au registre.
 
 **Impact** : ce dépôt seul. Aucun n'est visible de l'agent.
 
-### 8.6 La bibliothèque cliente S3
+### 8.6 La bibliothèque cliente S3 — fait
 
-**À faire** : remplacer la bibliothèque cliente `minio` (minio-py) par `boto3`,
-pour qu'aucune trace du nom ne subsiste.
-
-**Impact** : ce dépôt seul — `images.build_client` est le seul point de
-construction ([§8.1](#81-le-renommage-du-contrat--fait)).
+Le client S3 est `boto3` depuis le 25 décembre 2026. `images.build_client` reste
+le seul point de construction ([§8.1](#81-le-renommage-du-contrat--fait)).
 
 ### 8.7 Lisibilité — améliorations de structure non faites
 
@@ -936,7 +939,6 @@ sont repérés et non faits. Chacun donne quoi, pourquoi, et ce qu'il touche.
 |---|---|---|
 | Sortir `src/equivalence_des_identifiants.py` de `src/` (vers `scripts/campagne/` ou un paquet d'outils) | c'est un instrument de mesure, pas du code de production ; il est pourtant monté dans les conteneurs avec `src/` | `scripts/campagne/*.py`, `scripts/rejouer-les-mutations.py`, ses tests, les 27 entrées de `tests/mutations/table-des-mutations.json` |
 | Regrouper `wipe_stores`, `verify_contract`, `verify_data`, `index_report`, `init_nebula` dans un paquet `src/outils/` | séparer les instruments d'exploitation du code qui ingère | chaque commande `python -m src.<outil>` de ce document, du guide et des fiches ; les tests correspondants |
-| Remplacer la bibliothèque `minio` par `boto3` | voir le §8.6 | `src/docling_service/images.py`, `scripts/campagne/essayer-la-passerelle-s3.py`, les dépendances, la mutation `S1` (qui ajoute justement `import boto3`) |
 | Ne plus lire de texte exécuté dans les docstrings | `argparse` prend la première ligne du docstring de `rejouer-les-mutations.py` et de `compter-l-emiettement.py` ; `essayer-la-passerelle-s3.py` imprime `fonction.__doc__` comme intitulé de critère ; ces docstrings ne peuvent donc pas être relus librement | ces trois scripts |
 | Harmoniser les messages exécutés (journal, assertions, `description=` de `sources.py`) avec le style impersonnel | ils gardent des majuscules d'emphase et du récit, qu'une relecture de texte seul ne pouvait pas toucher | `src/pipeline/factory.py`, `src/pipeline/sources.py`, les tests qui vérifient ces messages par sous-chaîne |
 | Une seule source pour `COMMENT_REINGERER` | `verify_contract.py` recopie une constante de `factory.py`, et un test vérifie la concordance | un petit module sans dépendance Dagster, importé par les deux |

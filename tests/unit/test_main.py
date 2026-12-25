@@ -69,13 +69,10 @@ BOUCHONS = {
         "    post = staticmethod(_decorateur)\n"
         "    get = staticmethod(_decorateur)\n"
     ),
-    "minio/__init__.py": (
-        "class Minio:\n"
-        "    def __init__(self, *a, **k):\n        pass\n"
-        "\n"
-        "\n"
-        "class S3Error(Exception):\n    pass\n"
-    ),
+    "boto3.py": "def client(*a, **k):\n    return None\n",
+    "botocore/__init__.py": "",
+    "botocore/config.py": "class Config:\n    def __init__(self, **k):\n        pass\n",
+    "botocore/exceptions.py": "class ClientError(Exception):\n    pass\n",
     "sentence_transformers/__init__.py": (
         "class SentenceTransformer:\n    def __init__(self, *a, **k):\n        pass\n"
     ),
@@ -112,7 +109,40 @@ print("SERVICE_ACCEPTE")
 """
 
 
-def _demarrer(tmp_path: Path, modele: str):
+# Le meme demarrage, ou les deux initialisations qui importent numpy notent leur
+# passage. L'attente rend le chevauchement certain si elles sont lancees ensemble.
+PROGRAMME_ORDRE = """
+import asyncio
+import time
+
+from src.docling_service import main
+
+passages = []
+
+
+def noter(nom):
+    def passer():
+        passages.append("debut " + nom)
+        time.sleep(0.3)
+        passages.append("fin " + nom)
+    return passer
+
+
+main._warm_up = noter("modeles")
+main._verifier_l_index = noter("index")
+
+
+async def demarrer():
+    async with main.lifespan(main.app):
+        await asyncio.sleep(1.5)
+
+
+asyncio.run(demarrer())
+print(passages)
+"""
+
+
+def _demarrer(tmp_path: Path, modele: str, programme: str = PROGRAMME):
     """Fait tourner le `lifespan` du service dans un sous-processus.
 
     Args:
@@ -133,7 +163,7 @@ def _demarrer(tmp_path: Path, modele: str):
     environnement["PYTHONPATH"] = os.pathsep.join([str(bouchons), str(RACINE)])
     environnement["EMBEDDING_MODEL_NAME"] = modele
     return subprocess.run(
-        [sys.executable, "-c", PROGRAMME],
+        [sys.executable, "-c", programme],
         cwd=tmp_path,
         env=environnement,
         capture_output=True,
@@ -204,3 +234,11 @@ class TestLeServiceRefuseDeDemarrerHorsContrat:
             "le montage ne sait pas observer une file demarree : le test "
             f"d'ordre serait vert sans rien garder. Sortie : {acheve.stdout}"
         )
+
+
+def test_les_modeles_et_l_index_ne_s_initialisent_jamais_ensemble(tmp_path: Path) -> None:
+    """Deux imports de numpy en parallele laissaient le service en 503 pour toujours."""
+    acheve = _demarrer(tmp_path, CONTRACT_MODEL, PROGRAMME_ORDRE)
+
+    attendu = "['debut modeles', 'fin modeles', 'debut index', 'fin index']"
+    assert attendu in acheve.stdout, acheve.stdout + acheve.stderr

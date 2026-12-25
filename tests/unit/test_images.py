@@ -23,9 +23,9 @@ from src.reglages_s3 import MESSAGE_ENDPOINT_MANQUANT
 
 RACINE_DEPOT = Path(__file__).resolve().parents[2]
 
-# Le nom du paquet de la bibliotheque cliente, un client S3 generique. Les tests
+# Le nom du paquet de la bibliotheque cliente. Les tests
 # verifient le nombre de ses points d'entree, pas sa presence.
-PAQUET_DU_SDK = "minio"
+PAQUET_DU_SDK = "boto3"
 
 # Le seul module de `src/` autorise a l'importer.
 SITE_UNIQUE = "src/docling_service/images.py"

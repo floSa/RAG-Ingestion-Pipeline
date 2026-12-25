@@ -279,8 +279,7 @@ de référence des métadonnées est `ChunkMetadata` (`src/pipeline/schemas.py`)
 | metadata.chunk_index / chunk_count | int | Position du chunk parmi ceux de son élément, et leur nombre |
 | metadata.block_size    | int    | Nombre d'éléments fusionnés dans ce chunk (1 : le chunk correspond exactement à un élément) |
 
-Aucune métadonnée `minio_url` n'existe plus : l'adresse s'appelle `media_url`
-depuis le 25 septembre 2026, accompagnée d'`object_key`
+L'adresse d'une image s'appelle `media_url`, accompagnée d'`object_key`
 ([livraison.md §8.1](livraison.md#81-le-renommage-du-contrat--fait)).
 
 **Modèle d'embedding** : `paraphrase-multilingual-MiniLM-L12-v2` (384 dimensions,
@@ -358,7 +357,6 @@ Les onze tags d'élément partagent le même schéma, défini une seule fois par
 `VERTEX_PROPERTIES` / `VERTEX_TYPES` dans `src/docling_service/ngql.py` ; le tag
 `Document` suit `DOCUMENT_PROPERTIES`, dans le même fichier. Un label Docling
 est rattaché à son tag par `TAG_MAP` (`src/docling_service/elements.py`).
-Aucune propriété `minio_url` n'est écrite.
 
 **`text` est coupé dans le graphe, pas dans ChromaDB.** Au-delà de
 `graph_text_max_chars` (2 000 caractères par défaut,

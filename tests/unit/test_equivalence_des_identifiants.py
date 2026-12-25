@@ -1063,33 +1063,46 @@ DECLAREES = json.dumps([*PORTES, TEMOIN_DU_STOCKAGE])
 # arme, puis tente de construire un client par un chemin different. Le verdict
 # attendu est le meme partout : `BarriereDEcritureError`.
 #
-# Ils portent sur `minio`, seul des trois SDK installe sur l'hote, donc seul
+# Ils portent sur `boto3`, seul des trois SDK installe sur l'hote, donc seul
 # testable sans conteneur. Les trois SDK sont mesures ensemble dans l'image
 # d'extraction (registre 4.39.b).
-_ARMER = """
+# Les arguments d'un client valide : la levee doit venir de la barriere, pas d'eux.
+_ARGUMENTS = """
+ARGUMENTS = dict(
+    service_name="s3",
+    endpoint_url="http://h",
+    region_name="r",
+    aws_access_key_id="a",
+    aws_secret_access_key="b",  # pragma: allowlist secret
+)
+"""
+_ARMER = (
+    _ARGUMENTS
+    + """
 from src.equivalence_des_identifiants import armer_les_barrieres
 
 armement = armer_les_barrieres()
 """
+)
 PORTES_NEUVES = {
     "alias d'import APRES armement": _ARMER
     + """
-from minio import Minio as _M
+from boto3 import client as _c
 
-_M("h", access_key="a", secret_key="b")
+_c(**ARGUMENTS)
 """,
     "alias d'import AVANT armement": """
-from minio import Minio as _M
+from boto3 import client as _c
 """
     + _ARMER
     + """
-_M("h", access_key="a", secret_key="b")
+_c(**ARGUMENTS)
 """,
     "getattr sur le module du SDK": _ARMER
     + """
-import minio
+import boto3
 
-getattr(minio, "Minio")("h", access_key="a", secret_key="b")
+getattr(boto3, "client")(**ARGUMENTS)
 """,
     "client construit au NIVEAU DU MODULE": _ARMER
     + """
@@ -1102,9 +1115,9 @@ sys.path.insert(0, dossier)
 pathlib.Path(dossier, "porte_neuve.py").write_text(
     chr(10).join(
         [
-            "from minio import Minio",
+            "import boto3",
             "",
-            'CLIENT = Minio("h", access_key="a", secret_key="b")',
+            "CLIENT = boto3.client('s3', endpoint_url='http://h', region_name='r')",
         ]
     )
 )
@@ -1125,17 +1138,17 @@ from src.pipeline.media import ExportateurDImages
 
 ExportateurDImages("un-document")._get_client()
 """,
-    "client d'ADMINISTRATION du SDK": _ARMER
+    "interface `resource` du SDK": _ARMER
     + """
-from minio import MinioAdmin
+import boto3
 
-MinioAdmin("h")
+boto3.resource(**ARGUMENTS)
 """,
     "import du SDK POSTERIEUR a l'armement": _ARMER
     + """
 import importlib
 
-importlib.import_module("minio").Minio("h", access_key="a", secret_key="b")
+importlib.import_module("boto3").client(**ARGUMENTS)
 """,
 }
 
@@ -1144,58 +1157,53 @@ importlib.import_module("minio").Minio("h", access_key="a", secret_key="b")
 # (`_barrer_la_classe`).
 #
 # Chacun capture le constructeur avant l'armement : au moment ou la barriere se
-# pose, le nom `Minio` n'est plus le seul chemin vers la classe. Une capture
+# pose, le nom `boto3.client` n'est plus le seul chemin vers la classe. Une capture
 # posterieure serait prise par le rebondage, donc ne prouverait rien de neuf.
-_CAPTURES = """
+_CAPTURES = (
+    _ARGUMENTS
+    + """
 import functools
 
-from minio import Minio
+import boto3
+from botocore.config import Config
+
+LECTEUR = boto3.client(**ARGUMENTS, config=Config(retries={"total_max_attempts": 1}))
 
 
-class SousClasse(Minio):
+class SousClasse(type(LECTEUR)):
     pass
 
 
 class Porteuse:
-    fabrique = Minio
+    fabrique = staticmethod(boto3.client)
 
 
-DICO = {"minio": Minio}
+DICO = {"s3": boto3.client}
 
 
-def par_defaut(fabrique=Minio):
-    return fabrique("h", access_key="a", secret_key="b")
+def par_defaut(fabrique=boto3.client):
+    return fabrique(**ARGUMENTS)
 
 
 def fermeture():
-    capture = Minio
-    return lambda: capture("h", access_key="a", secret_key="b")
+    capture = boto3.client
+    return lambda: capture(**ARGUMENTS)
 
 
 FERMETURE = fermeture()
-PARTIEL = functools.partial(Minio, "h", access_key="a", secret_key="b")
-LECTEUR = Minio("h", access_key="a", secret_key="b")
+PARTIEL = functools.partial(boto3.client, **ARGUMENTS)
 """
+)
 
 CHEMINS_DE_CLASSE = {
-    "sous-classe capturee avant l'armement": _CAPTURES
-    + _ARMER
-    + '\nSousClasse("h", access_key="a", secret_key="b")\n',
-    "dictionnaire rempli avant l'armement": _CAPTURES
-    + _ARMER
-    + '\nDICO["minio"]("h", access_key="a", secret_key="b")\n',
-    "attribut de classe": _CAPTURES
-    + _ARMER
-    + '\nPorteuse.fabrique("h", access_key="a", secret_key="b")\n',
+    "sous-classe capturee avant l'armement": _CAPTURES + _ARMER + "\nSousClasse()\n",
+    "dictionnaire rempli avant l'armement": _CAPTURES + _ARMER + '\nDICO["s3"](**ARGUMENTS)\n',
+    "attribut de classe": _CAPTURES + _ARMER + "\nPorteuse.fabrique(**ARGUMENTS)\n",
     "argument par defaut": _CAPTURES + _ARMER + "\npar_defaut()\n",
     "fermeture capturee avant l'armement": _CAPTURES + _ARMER + "\nFERMETURE()\n",
     "partial capture avant l'armement": _CAPTURES + _ARMER + "\nPARTIEL()\n",
-    "type(client) d'un client construit avant": _CAPTURES
-    + _ARMER
-    + '\ntype(LECTEUR)("h", access_key="a", secret_key="b")\n',
-    "client.__class__ d'un client construit avant": _CAPTURES
-    + _ARMER
-    + '\nLECTEUR.__class__("h", access_key="a", secret_key="b")\n',
+    "type(client) d'un client construit avant": _CAPTURES + _ARMER + "\ntype(LECTEUR)()\n",
+    "client.__class__ d'un client construit avant": _CAPTURES + _ARMER + "\nLECTEUR.__class__()\n",
 }
 
 # Contre-epreuve : barrer la classe ne doit pas casser les clients de lecture du
@@ -1244,7 +1252,7 @@ def _modules_temporaires(**modules):
 class TestLaBarriereDescendALaClasse:
     """Les huit chemins qui ne passent par aucun nom levent (registre 4.40.f).
 
-    Ils portent sur `minio`, seul des trois SDK installe sur l'hote, donc seul
+    Ils portent sur `boto3`, seul des trois SDK installe sur l'hote, donc seul
     testable sans conteneur. Les trois SDK sont mesures ensemble dans l'image.
     """
 
@@ -1280,16 +1288,14 @@ print(json.dumps({"classes": armement.sdk.classes, "sans_classe": armement.sdk.s
 """
         )
 
-        assert releve["classes"] == ["minio.Minio", "minio.MinioAdmin"], releve
-        assert releve["sans_classe"] == {}, releve
+        assert releve["classes"] == ["botocore.client.BaseClient"], releve
+        assert {"boto3.client", "boto3.resource"} <= set(releve["sans_classe"]), releve
 
     def test_le_rebondage_des_noms_relie_les_modules_deja_charges(self):
         """La seconde couche, sur ce qu'elle seule tient : une fabrique.
 
-        Les deux constructeurs de `minio` sont des classes, donc pris par la
-        premiere couche. Le rebondage des noms tient seul les constructeurs qui
-        ne sont pas des classes, comme les 7 fabriques de `chromadb`, absentes
-        de l'hote.
+        Le rebondage des noms tient seul les constructeurs dont la classe
+        n'est pas barree, comme les fabriques de `chromadb`, absentes de l'hote.
 
         Ce test utilise une fabrique factice et verifie qu'un
         `from module import fabrique` deja execute ailleurs est re-lie
@@ -1329,9 +1335,8 @@ print(json.dumps({"classes": armement.sdk.classes, "sans_classe": armement.sdk.s
         est leur seule couche, et la raison entre dans `sans_classe` pour que le
         script l'imprime.
 
-        `chromadb` n'est pas installe sur l'hote, et les deux constructeurs de
-        `minio` sont des classes : le cas se teste donc directement sur la
-        fonction.
+        `chromadb` n'est pas installe sur l'hote : le cas se teste donc
+        directement sur la fonction.
         """
         from src.equivalence_des_identifiants import _barrer_la_classe
 
@@ -1401,43 +1406,54 @@ from src.equivalence_des_identifiants import armer_les_barrieres
 
 armement = armer_les_barrieres()
 try:
-    from minio import Minio
+    import boto3
 
-    Minio("h", access_key="a", secret_key="b")
+    boto3.client("s3", endpoint_url="http://h", region_name="r")
 except Exception:
     pass
 print(json.dumps(armement.journal))
 """
         )
 
-        assert releve == ["minio.Minio"], releve
+        assert releve == ["boto3.client"], releve
 
 
 class TestLEnumerationDesConstructeurs:
     """Les constructeurs sont enumeres depuis le SDK installe, pas d'une liste."""
 
-    def test_la_regle_de_minio_rend_les_clients_et_aucune_erreur(self):
-        import minio
+    def test_les_regles_de_boto3_prennent_les_fabriques_et_la_classe_de_base(self):
+        import boto3
+        import botocore.client
 
-        from src.equivalence_des_identifiants import _classes_hors_exception
+        from src.equivalence_des_identifiants import _classes_de_client, _fonctions_publiques
 
-        noms = _classes_hors_exception(minio)
+        noms = _fonctions_publiques(boto3)
 
-        assert "Minio" in noms and "MinioAdmin" in noms
-        assert not [n for n in noms if n.endswith("Error")], noms
+        assert "client" in noms and "resource" in noms
+        # `logging.NullHandler` est publie par `boto3` : la barrer casserait
+        # la journalisation de tout le processus.
+        assert "NullHandler" not in noms
+        assert _classes_de_client(botocore.client) == ["BaseClient"]
 
-    def test_une_classe_publique_neuve_du_sdk_est_prise_sans_toucher_au_code(self):
-        """Un client neuf publie par le SDK est pris sans modifier le code."""
-        import types
+    def test_une_session_boto3_ne_contourne_pas_la_barriere(self):
+        """`Session().client()` ne passe par aucune fonction de `boto3`."""
+        releve = _executer(
+            """
+import json
+from src.equivalence_des_identifiants import armer_les_barrieres
 
-        from src.equivalence_des_identifiants import _classes_hors_exception
+armement = armer_les_barrieres()
+try:
+    import boto3
 
-        faux = types.ModuleType("faux_sdk")
-        faux.ClientNeuf = type("ClientNeuf", (), {})
-        faux.ErreurDuSdk = type("ErreurDuSdk", (Exception,), {})
-        faux._Prive = type("_Prive", (), {})
+    boto3.Session().client("s3", endpoint_url="http://h", region_name="r")
+except Exception:
+    pass
+print(json.dumps(armement.journal))
+"""
+        )
 
-        assert _classes_hors_exception(faux) == ["ClientNeuf"]
+        assert releve == ["botocore.client.BaseClient.__init__"], releve
 
     def test_la_regle_de_chromadb_ne_retient_que_les_fabriques(self):
         """Les noms en `Client` qui sont des classes sont les interfaces abstraites."""
@@ -1465,15 +1481,16 @@ class TestLEnumerationDesConstructeurs:
 
         assert _pools_et_connexions(faux) == ["Connection", "ConnectionPool", "SessionPool"]
 
-    def test_minio_est_bien_barre_et_les_sdk_absents_sont_nommes(self):
+    def test_boto3_est_bien_barre_et_les_sdk_absents_sont_nommes(self):
         """Un SDK absent du processus n'y construit rien, et son absence est rendue."""
         releve = _executer(PARCOURS_DES_SITES, DECLAREES)
 
-        assert releve["sdk_barres"]["minio"] == ["minio.Minio", "minio.MinioAdmin"]
+        assert releve["sdk_barres"]["botocore.client"] == ["botocore.client.BaseClient"]
         # Sur l'hote, `nebula3` et `chromadb` ne s'importent pas : ils doivent
         # etre nommes absents, pas sautes en silence.
         assert set(releve["sdk_barres"]) | set(releve["sdk_absents"]) == {
-            "minio",
+            "boto3",
+            "botocore.client",
             "nebula3.gclient.net",
             "nebula3.gclient.net.SessionPool",
             "chromadb",
@@ -1489,7 +1506,7 @@ class TestLEnumerationDesConstructeurs:
         Le test enumere tous les modules tiers de premier niveau importes par
         `src/` (hors bibliotheque standard, hors `src`) et exige que chacun
         figure dans la classification importee depuis `src/`, jamais une copie
-        locale (registre 4.40.b ; mutations S1, un `import boto3` ajoute, et S2,
+        locale (registre 4.40.b ; mutations S1, un `import redis` ajoute, et S2,
         la constante videe). Une dependance nouvelle rougit sans que personne ait
         eu a y penser ; une dependance classee qui disparait rougit aussi, pour
         que la classification ne garde pas de nom mort.

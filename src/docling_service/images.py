@@ -8,9 +8,8 @@ Ce module est le seul de `src/` qui construit un client S3
 `pipeline/media.py` passe par lui, ce qui laisse une seule decision de
 reglages et de ``secure=``.
 
-La bibliotheque cliente s'appelle ``minio`` (minio-py). C'est un client S3
-generique, qui parle a n'importe quelle passerelle S3 : son nom ne dit rien du
-serveur en face (SeaweedFS aujourd'hui), que seul ``S3_ENDPOINT`` designe.
+La bibliotheque cliente est ``boto3``. Elle parle a n'importe quelle passerelle
+S3 : seul ``S3_ENDPOINT`` designe le serveur en face (SeaweedFS aujourd'hui).
 """
 
 from __future__ import annotations
@@ -21,20 +20,84 @@ import logging
 import re
 import threading
 import time
+from collections.abc import Iterator
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, BinaryIO
 
-from minio import Minio
+import boto3
+from botocore.config import Config
+from botocore.exceptions import ClientError
 
 from src.docling_service.settings import get_settings
 from src.reglages_s3 import MESSAGE_ENDPOINT_MANQUANT
 
 logger = logging.getLogger(__name__)
 
-# Le type du client S3, sous un nom qui ne designe pas un produit. Il existe
-# pour que `pipeline/media.py` puisse annoter le sien sans importer le SDK :
-# le depot n'a qu'un site qui nomme la bibliotheque, et c'est ce module-ci.
-ClientS3 = Minio
+# Adresses en style chemin : le nom du bucket ne doit pas passer dans l'hote, que
+# le reseau Docker ne saurait pas resoudre. Les sommes de controle ajoutees par
+# defaut par boto3 changent le format du corps envoye, que toutes les passerelles
+# ne lisent pas : on ne les garde que la ou le protocole les exige.
+_CONFIG = Config(
+    signature_version="s3v4",
+    s3={"addressing_style": "path"},
+    request_checksum_calculation="when_required",
+    response_checksum_validation="when_required",
+    connect_timeout=10,
+    read_timeout=60,
+    retries={"max_attempts": 5, "mode": "standard"},
+)
+
+
+@dataclass(frozen=True)
+class ObjetS3:
+    """Un objet liste : sa cle, telle qu'elle a ete passee a ``put_object``."""
+
+    object_name: str
+
+
+class ClientS3:
+    """Les cinq operations S3 dont le depot a besoin, au-dessus de ``boto3``.
+
+    `pipeline/media.py` et les instruments l'emploient sans importer le SDK.
+    """
+
+    def __init__(self, client: Any) -> None:
+        self._client = client
+
+    def bucket_exists(self, bucket: str) -> bool:
+        """Dit si le bucket existe. Tout refus autre qu'un 404 leve."""
+        try:
+            self._client.head_bucket(Bucket=bucket)
+        except ClientError as exc:
+            if exc.response["ResponseMetadata"]["HTTPStatusCode"] == 404:
+                return False
+            raise
+        return True
+
+    def make_bucket(self, bucket: str) -> None:
+        """Cree le bucket."""
+        self._client.create_bucket(Bucket=bucket)
+
+    def put_object(
+        self, bucket: str, cle: str, flux: BinaryIO, length: int, content_type: str
+    ) -> None:
+        """Envoie un objet de ``length`` octets."""
+        self._client.put_object(
+            Bucket=bucket, Key=cle, Body=flux, ContentLength=length, ContentType=content_type
+        )
+
+    def list_objects(self, bucket: str, prefix: str = "") -> Iterator[ObjetS3]:
+        """Rend tous les objets sous le prefixe, sous-dossiers compris."""
+        pages = self._client.get_paginator("list_objects_v2")
+        for page in pages.paginate(Bucket=bucket, Prefix=prefix):
+            for objet in page.get("Contents", []):
+                yield ObjetS3(object_name=objet["Key"])
+
+    def remove_object(self, bucket: str, cle: str) -> None:
+        """Supprime un objet."""
+        self._client.delete_object(Bucket=bucket, Key=cle)
+
 
 _client: ClientS3 | None = None
 _client_lock = threading.Lock()
@@ -68,7 +131,16 @@ def build_client(
     """
     if not endpoint.strip():
         raise ValueError(MESSAGE_ENDPOINT_MANQUANT)
-    return Minio(endpoint, access_key=access_key, secret_key=secret_key, secure=secure)
+    return ClientS3(
+        boto3.client(
+            "s3",
+            endpoint_url=f"{'https' if secure else 'http'}://{endpoint}",
+            aws_access_key_id=access_key,
+            aws_secret_access_key=secret_key,
+            region_name="us-east-1",  # exigee par la signature, sans effet hors d'AWS
+            config=_CONFIG,
+        )
+    )
 
 
 def get_client() -> ClientS3:

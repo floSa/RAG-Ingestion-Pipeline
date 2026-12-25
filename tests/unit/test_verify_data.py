@@ -52,19 +52,34 @@ class HttpClient:
     def get_collection(self, nom):
         return _Collection()
 """,
-    # Le bouchon porte le nom du paquet, `minio` (la bibliotheque cliente S3).
-    # La cle d'echec nomme le store, comme dans le reste de ce fichier.
-    "minio/__init__.py": """
+    "boto3.py": """
 from _bouchon_vd import doit_echouer
 
 
-class Minio:
-    def __init__(self, endpoint, access_key=None, secret_key=None, secure=False):
-        if doit_echouer("stockage"):
-            raise RuntimeError("stockage objet injoignable")
+class _Pages:
+    def paginate(self, Bucket, Prefix):
+        return [{"Contents": [{"Key": "a"}, {"Key": "b"}]}]
 
-    def list_objects(self, bucket, recursive=False):
-        return [object(), object()]
+
+class _Client:
+    def get_paginator(self, operation):
+        return _Pages()
+
+
+def client(*_args, **_reglages):
+    if doit_echouer("stockage"):
+        raise RuntimeError("stockage objet injoignable")
+    return _Client()
+""",
+    "botocore/__init__.py": "",
+    "botocore/config.py": """
+class Config:
+    def __init__(self, **reglages):
+        pass
+""",
+    "botocore/exceptions.py": """
+class ClientError(Exception):
+    pass
 """,
     "nebula3/__init__.py": "",
     "nebula3/Config.py": """
@@ -166,7 +181,7 @@ class TestLImportNeFaitRien:
                 sys.executable,
                 "-c",
                 "import sys, src.verify_data;"
-                "sys.exit(1 if {'chromadb', 'minio', 'nebula3'} & set(sys.modules) else 0)",
+                "sys.exit(1 if {'chromadb', 'boto3', 'nebula3'} & set(sys.modules) else 0)",
             ],
             cwd=RACINE,
             capture_output=True,

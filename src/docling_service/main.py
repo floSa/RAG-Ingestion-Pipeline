@@ -98,6 +98,17 @@ def _verifier_l_index() -> None:
     logger.warning("ChromaDB injoignable, index non verifie au demarrage : %s", echec)
 
 
+def _charger_puis_verifier() -> None:
+    """Precharge les modeles, puis verifie l'index : jamais les deux a la fois.
+
+    Docling et ChromaDB importent tous deux numpy. Dans deux fils, l'import
+    echouait parfois (« partially initialized module ») : les modeles n'etaient
+    jamais charges et le service restait en 503 jusqu'a son redemarrage.
+    """
+    _warm_up()
+    _verifier_l_index()
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     """Demarre le worker et lance les initialisations en arriere-plan.
@@ -113,7 +124,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     """
     verify_model_name(get_settings().embedding_model_name)
     queue.start()
-    for target in (_init_graph, _init_objects, _warm_up, _verifier_l_index):
+    for target in (_init_graph, _init_objects, _charger_puis_verifier):
         threading.Thread(target=target, name=target.__name__, daemon=True).start()
     yield
 

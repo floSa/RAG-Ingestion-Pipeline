@@ -12,7 +12,7 @@ Fonctionnement (capteurs, curseurs, file, run monitoring, durées) :
 `dagster-webserver` et `dagster-daemon` sont construits depuis
 `Dockerfile.dagster` : base `python:3.12-slim`, dépendances de
 `requirements.txt` (`dagster==1.13.16`, `dagster-postgres==0.29.16`, nettoyage
-HTML, client S3 `minio`), utilisateur `dagster` (uid 1000),
+HTML, client S3 `boto3`), utilisateur `dagster` (uid 1000),
 `DAGSTER_HOME=/opt/dagster/dagster_home`.
 
 ## Conteneurs

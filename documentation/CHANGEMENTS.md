@@ -239,7 +239,7 @@ dans `livraison.md`, dans cet ordre :
    --force-recreate --no-deps docling-service`, puis contrôle par `printenv`
    ([§6.4](livraison.md#64-restart-ne-relit-pas-le-env),
    [§6.3](livraison.md#63-docker-compose-up-sans---no-deps-redémarre-les-dépendances)) ;
-2. **purger** par `docker compose run --rm --no-deps … python -m src.wipe_stores`,
+2. **purger** par `docker compose run --rm --no-deps … python -m src.wipe_stores --oui`,
    **puis redémarrer `docling-service`** pour rejouer `init_schema()`
    ([§3.3](livraison.md#33-la-purge-et-le-redémarrage-qui-la-suit)) ;
 3. **réingérer** en posant le marqueur `reingerer:<étiquette>` sur le curseur

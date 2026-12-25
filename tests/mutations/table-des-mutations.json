@@ -158,11 +158,11 @@
     },
     {
       "id": "A6-d",
-      "constat": "l'enumeration des constructeurs de minio rendait les erreurs et pas les clients",
+      "constat": "l'enumeration des constructeurs de boto3 rendait autre chose que ses fabriques",
       "fichier": "src/equivalence_des_identifiants.py",
-      "motif": "        and not issubclass(valeur, BaseException)",
-      "remplacement": "        and issubclass(valeur, BaseException)",
-      "test": "test_la_regle_de_minio_rend_les_clients_et_aucune_erreur"
+      "motif": "        if not nom.startswith(\"_\") and inspect.isfunction(valeur)",
+      "remplacement": "        if not nom.startswith(\"_\") and not inspect.isfunction(valeur)",
+      "test": "test_les_regles_de_boto3_prennent_les_fabriques_et_la_classe_de_base"
     },
     {
       "id": "A7-a",
@@ -244,16 +244,16 @@
     },
     {
       "id": "S1",
-      "constat": "mutant survivant de l'audit : un `import boto3` ajoute a la production n'etait vu par personne — la liste d'interdictions ne voyait que ce qu'elle nommait deja",
+      "constat": "mutant survivant de l'audit : un `import redis` ajoute a la production n'etait vu par personne — la liste d'interdictions ne voyait que ce qu'elle nommait deja",
       "fichier": "src/docling_service/storage.py",
-      "ajouter": "\n\nimport boto3  # mutation S1\n",
+      "ajouter": "\n\nimport redis  # mutation S1\n",
       "test": "test_toute_dependance_tierce_de_src_est_classee"
     },
     {
       "id": "S2",
       "constat": "mutant survivant de l'audit : la classification videe laissait le test vert, parce qu'il en portait une copie en dur et que `&` lie plus fort que `^`",
       "fichier": "src/equivalence_des_identifiants.py",
-      "motif": "SDK_DE_STORE: tuple[str, ...] = (\"minio\", \"nebula3\", \"chromadb\")",
+      "motif": "SDK_DE_STORE: tuple[str, ...] = (\"boto3\", \"botocore\", \"nebula3\", \"chromadb\")",
       "remplacement": "SDK_DE_STORE: tuple[str, ...] = ()",
       "test": "test_toute_dependance_tierce_de_src_est_classee"
     },
@@ -261,8 +261,8 @@
       "id": "S3",
       "constat": "l'autre sens : un SDK DECLARE que `src/` n'importe pas — une classification qui survit a sa dependance ne decrit plus rien",
       "fichier": "src/equivalence_des_identifiants.py",
-      "motif": "SDK_DE_STORE: tuple[str, ...] = (\"minio\", \"nebula3\", \"chromadb\")",
-      "remplacement": "SDK_DE_STORE: tuple[str, ...] = (\"minio\", \"nebula3\", \"chromadb\", \"boto3\")",
+      "motif": "SDK_DE_STORE: tuple[str, ...] = (\"boto3\", \"botocore\", \"nebula3\", \"chromadb\")",
+      "remplacement": "SDK_DE_STORE: tuple[str, ...] = (\"boto3\", \"botocore\", \"nebula3\", \"chromadb\", \"redis\")",
       "test": "test_toute_dependance_tierce_de_src_est_classee"
     },
     {

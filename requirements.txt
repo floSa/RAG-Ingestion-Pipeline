@@ -1,6 +1,6 @@
 # Dependances de l'image Dagster (orchestration + nettoyage HTML).
 # Les dependances d'extraction/persistance (docling, torch, chromadb, nebula3,
-# sentence-transformers, minio, PyMuPDF) vivent dans Dockerfile.docling.
+# sentence-transformers, PyMuPDF) vivent dans Dockerfile.docling.
 dagster==1.13.16
 dagster-webserver==1.13.16
 dagster-postgres==0.29.16
@@ -15,4 +15,4 @@ readability-lxml==0.8.4.1
 PyYAML==6.0.3
 requests==2.34.2
 pydantic-settings==2.14.2
-minio==7.2.20
+boto3==1.45.8

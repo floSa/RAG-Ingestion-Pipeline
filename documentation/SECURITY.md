@@ -71,9 +71,9 @@ La cible lance `uv run pip-audit -r requirements.txt -r src/docling_service/requ
   `docling-service`) ne publient aucun port sur l'hôte : ils sont joignables
   sur le seul réseau `rag_network` (`expose:` ou rien, jamais `ports:`).
 - Seuls `dagster-webserver` (port hôte 3002, vers 3000 dans le conteneur) et
-  `nebula-studio` (7001) sont publiés, sur toutes les interfaces de l'hôte.
-  L'interface Dagster n'a pas d'authentification : quiconque joint le port 3002
-  peut lancer et annuler des runs.
+  `nebula-studio` (7001) sont publiés, sur `127.0.0.1` seulement. L'interface
+  Dagster n'a pas d'authentification : quiconque joint le port 3002 peut lancer
+  et annuler des runs. Depuis une autre machine, passer par un tunnel SSH.
 - ChromaDB n'a pas d'authentification sur cette pile, et `graphd` ne reçoit pas
   `--enable_authorize` : le couple `NEBULA_USER` / `NEBULA_PASSWORD` n'y est
   pas un contrôle d'accès. La protection de ces deux stores est l'isolation
@@ -85,7 +85,7 @@ La cible lance `uv run pip-audit -r requirements.txt -r src/docling_service/requ
   signaler le paquet.
 - Pour joindre un service interne en débogage, passer par un conteneur du
   réseau (`docker compose exec …`), ou ajouter un `docker-compose.override.yml`
-  local, non versionné, qui publie le port voulu.
+  local, non versionné, qui publie le port voulu sur `127.0.0.1`.
 
 ## Conteneurs
 

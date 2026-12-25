@@ -33,7 +33,7 @@ Fiches d'exploitation par conteneur : [`services/`](services/).
 Tous les services sont sur le réseau bridge `rag_network`. Son nom est fixé
 (`name: rag_network`, sans préfixe de projet) parce que `rag-agent-chat` le
 déclare `external: true` et s'y attache. Seuls Dagster (3002) et Nebula Studio
-(7001) sont publiés sur l'hôte ; les autres services ne se joignent que depuis
+(7001) sont publiés sur l'hôte, sur `127.0.0.1` ; les autres services ne se joignent que depuis
 un conteneur du réseau. Isolation et secrets : [`SECURITY.md`](SECURITY.md).
 
 ## Chemin de bout en bout

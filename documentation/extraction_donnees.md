@@ -442,7 +442,7 @@ Docling qui sert au rattachement des chunks ; elle ne part dans aucun store.
 options = PdfPipelineOptions(
     do_ocr=ocr,
     do_table_structure=True,
-    table_structure_options=TableStructureOptions(mode=TableFormerMode.FAST),
+    table_structure_options=TableStructureOptions(mode=TableFormerMode.ACCURATE),
 )
 converter = DocumentConverter(
     format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=options)}
@@ -454,8 +454,58 @@ texte (un scan), détecté avant la conversion (`extraction._has_text_layer`).
 
 ### Tableaux des PDF
 
-La structure des tableaux est lue en mode rapide, depuis le 24 décembre 2026.
-Elle était désactivée par crainte de sa durée, jamais mesurée.
+La structure des tableaux est lue en **mode précis**, depuis le 25 décembre 2026.
+Le mode rapide, employé la veille, décalait les colonnes de tableaux simples à
+bordures : « 1240, Temperature (C) = Valbrume » au lieu de « Valbrume,
+Altitude (m) = 1240 ».
+
+Valeurs rangées sous la bonne ligne et le bon en-tête, dans les passages
+(`tests/unit/test_lecture_des_tableaux.py`, PDF fictifs) :
+
+| Tableau | Rapide | Précis |
+|---|---|---|
+| 3 tableaux avec bordures | 0 / 36 | **36 / 36** |
+| 2 tableaux sans bordures | 30 / 30 | **30 / 30** |
+| cellule fusionnée sur deux lignes | 0 / 8 | **8 / 8** |
+| coupé sur deux pages, en-tête répété | 0 / 24 | **24 / 24** |
+| coupé sur deux pages, en-tête non répété | 0 / 24 | 12 / 24 |
+
+Coût mesuré le même jour sur processeur (4 cœurs), conversion seule :
+
+| Document | Rapide | Précis |
+|---|---|---|
+| fictif, un tableau par page | 1,33 s/page | 1,89 s/page |
+| vrai livre, 71 pages, 3 tableaux | 0,85 s/page | 0,85 s/page |
+| vrai livre, 280 pages, 26 tableaux | 0,99 s/page | 1,29 s/page |
+| mémoire maximale du processus | 2,4 Go | 2,7 Go |
+
+**Ce qui reste faux**
+
+- **Suite de tableau sans en-tête répété** : la page suivante devient un tableau
+  à part, dont la première ligne sert d'en-tête. Le test le note comme échec
+  attendu (`xfail`) : il signalera le jour où ce sera corrigé.
+- **Ligne coupée par un saut de page** : la fin de la ligne, en haut de la page
+  suivante, peut manquer. Sur les 2 vrais livres, 25 mots de tableau sur 2 403
+  ne sont pas dans le tableau lu (45 en mode rapide).
+- **Tableau en image** : pas de texte. Seule l'image est gardée (6 sur 29).
+
+`verify_contract` ne voit pas un tableau décalé : les stores ne gardent que du
+texte, sans la position des cellules. Un contrôle sur le texte seul (« la
+première colonne est un nombre et une autre du texte ») n'en trouvait que 15 sur
+21, et accuserait à tort un classement ou une liste d'années. La garde est le
+test ci-dessus, à lancer après toute montée de version de Docling. Il est sauté
+hors de l'image d'extraction :
+
+```bash
+docker run --rm -e HOME=/tmp -e HF_HUB_OFFLINE=1 -v "$PWD":/w:ro -w /w \
+  -v rag-ingestion-pipeline_docling_models:/tmp/.cache:ro \
+  rag-ingestion-pipeline-docling-service sh -c 'pip install -q --user pytest &&
+  python -m pytest -p no:cacheprovider tests/unit/test_lecture_des_tableaux.py'
+```
+
+#### Historique : l'essai du 24 décembre 2026
+
+Avant cette date, la structure n'était pas lue du tout.
 
 **Le défaut.** Dans un passage, les cellules étaient collées : « TGBTOrgane de
 séparation ». Deux causes s'ajoutaient :
@@ -466,7 +516,7 @@ séparation ». Deux causes s'ajoutaient :
    les retours à la ligne : les cellules se touchent. Un tableau court n'était
    pas touché, et le texte du graphe non plus.
 
-**La correction.** `do_table_structure=True` en mode rapide, et
+**La correction.** `do_table_structure=True` (alors en mode rapide), et
 `repeat_table_header=False` dans `vectors.get_chunker`, qui écarte le découpage
 fautif. Un tableau s'écrit « ligne, colonne = valeur » : « Q101, Fonction =
 Organe de séparation ».
@@ -481,7 +531,7 @@ ligne, la colonne et la valeur.
 | avant | 0 / 52 | 64 / 116 | 0 / 75 |
 | séparateur seul (`repeat_table_header=False`) | 51 / 52 | 115 / 116 | 0 / 75 |
 | structure rapide seule | 49 / 52 | 110 / 116 | 56 / 75 |
-| **structure rapide et séparateur (retenu)** | 51 / 52 | 113 / 116 | **60 / 75** |
+| **structure rapide et séparateur (retenu ce jour-là)** | 51 / 52 | 113 / 116 | **60 / 75** |
 | structure précise et séparateur | 51 / 52 | 112 / 116 | 60 / 75 |
 
 Durée par page sur processeur (4 fils), sans l'écriture dans les stores :
@@ -504,7 +554,7 @@ passages sont identiques avant et après.
 
 **Ce qui reste imparfait.** Un tableau dont la mise en page avale le paragraphe
 du dessus reçoit de mauvais en-têtes (0 / 12 sur le tableau sans bordures). Une
-cellule fusionnée sur deux lignes ne nomme qu'une des deux. Le titre de la
+cellule fusionnée sur deux lignes ne nommait qu'une des deux (corrigé par le mode précis dans le cas testé). Le titre de la
 première colonne n'est pas écrit.
 
 **Modèle.** TableFormer, dépôt Hugging Face `docling-project/docling-models` :

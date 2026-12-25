@@ -33,7 +33,7 @@ Le harnais n'ecrit dans aucun store. :func:`armer_les_barrieres` pose deux
 couches, dans cet ordre :
 
 1. :func:`barrer_les_sdk_de_store` fait lever les constructeurs des trois SDK
-   (`minio`, client S3 generique ; `nebula3` ; `chromadb`), enumeres depuis le
+   (`boto3` et `botocore` pour S3 ; `nebula3` ; `chromadb`), enumeres depuis le
    SDK installe. Aucune construction de client ne passe ensuite dans ce
    processus, quel que soit le chemin : alias d'import, `getattr`, niveau de
    module, paquet quelconque (registre 4.39.b) ;
@@ -802,7 +802,7 @@ def controle_negatif(partition_key: str, lignes: Sequence[Ligne]) -> list[Contro
 #
 # Les barrieres par site (plus bas) remplacent des fonctions nommees de
 # `src.docling_service`. Aucune analyse statique du Python ne suffit a trouver
-# tous les porteurs de client : un alias d'import, un `getattr(minio, "Minio")`,
+# tous les porteurs de client : un alias d'import, un `getattr(boto3, "client")`,
 # un client construit au niveau du module ou une porte hors de
 # `src/docling_service/` lui echappent. La barriere se pose donc sur les
 # constructeurs des SDK eux-memes : une fois armee, toute construction de client
@@ -810,14 +810,14 @@ def controle_negatif(partition_key: str, lignes: Sequence[Ligne]) -> list[Contro
 # site restent comme seconde couche.
 #
 # Limite : un client construit dans un sous-processus, ou par une bibliotheque
-# tierce hors de ces trois SDK (un client S3 `boto3`, un client HTTP ecrit a la
+# tierce hors de ces trois SDK (un autre client S3, un client HTTP ecrit a la
 # main), n'est pas atteint. La barriere ne tient que sur ce qui est importe dans
 # le processus du harnais.
 
 # ─── Classification des dependances tierces ─────────────────────────────────
 #
 # Liste d'autorisation, pas d'interdiction : une liste d'interdictions ne dit
-# rien de ce qu'elle ne connait pas, donc un SDK neuf (un `import boto3` ajoute a
+# rien de ce qu'elle ne connait pas, donc un SDK neuf (un `import redis` ajoute a
 # `storage.py`) passerait en silence (registre 4.40.b). Chaque module tiers
 # de premier niveau importe par `src/` (hors bibliotheque standard, hors `src`)
 # doit figurer dans l'une des deux classes ci-dessous. Le test enumere les
@@ -828,7 +828,7 @@ def controle_negatif(partition_key: str, lignes: Sequence[Ligne]) -> list[Contro
 # Les SDK de store, couverts par la barriere des constructeurs (voir
 # `CONSTRUCTEURS_DES_SDK`, qui nomme le module ou chacun publie les siens). Un SDK
 # absent du processus n'y construit rien ; son absence est rendue, pas tue.
-SDK_DE_STORE: tuple[str, ...] = ("minio", "nebula3", "chromadb")
+SDK_DE_STORE: tuple[str, ...] = ("boto3", "botocore", "nebula3", "chromadb")
 
 # Les dependances tierces qui ne parlent a aucun store, donc que la barriere n'a
 # pas a couvrir : extraction et conversion de documents (`docling`,
@@ -863,19 +863,17 @@ PAS_UN_STORE: tuple[str, ...] = (
 DEPENDANCES_TIERCES_CLASSEES: frozenset[str] = frozenset(SDK_DE_STORE) | frozenset(PAS_UN_STORE)
 
 
-def _classes_hors_exception(module: Any) -> list[str]:
-    """Les classes publiques du module qui ne sont pas des exceptions.
+def _fonctions_publiques(module: Any) -> list[str]:
+    """Les fonctions publiques du module.
 
-    Regle pour la bibliotheque `minio` : le module publie `Minio` et
-    `MinioAdmin` a cote de ses seules erreurs. Aucun nom en dur : un client de
-    plus est pris tel quel.
+    Regle pour `boto3` : ses clients viennent de `client` et `resource`. Les
+    classes du module sont ecartees : l'une d'elles est `logging.NullHandler`,
+    que tout le processus emploie.
     """
     return sorted(
         nom
         for nom, valeur in vars(module).items()
-        if not nom.startswith("_")
-        and inspect.isclass(valeur)
-        and not issubclass(valeur, BaseException)
+        if not nom.startswith("_") and inspect.isfunction(valeur)
     )
 
 
@@ -915,13 +913,16 @@ def _fabriques_de_client(module: Any) -> list[str]:
 def _classes_de_client(module: Any) -> list[str]:
     """Les classes publiques dont le nom finit par `Client`.
 
-    Regle pour `chromadb.api.client` (registre 4.40.f). Les noms publics de
+    Regle pour `botocore.client` : elle rend `BaseClient`, la base de tous les
+    clients, y compris ceux de `boto3.Session` et de `boto3.resource`.
+
+    Regle aussi pour `chromadb.api.client` (registre 4.40.f). Les noms publics de
     `chromadb` sont des fabriques, donc sans `__init__` a barrer : seul le
     rebondage des noms les prend, et il laisse passer les chemins qui ne passent
     par aucun nom. Les classes concretes qu'elles construisent vivent dans
     `chromadb.api.client` : ce sont elles qu'on barre.
 
-    La regle est volontairement etroite. `_classes_hors_exception` prendrait
+    La regle est volontairement etroite. Retenir toutes les classes prendrait
     ici `Collection`, `Settings`, `System`, `GetResult`, dont la lecture a
     besoin, et casserait le harnais. Le suffixe `Client` ne retient que
     `Client`, `AdminClient` et leur base `SharedSystemClient`. Mesure du
@@ -940,7 +941,9 @@ def _classes_de_client(module: Any) -> list[str]:
 # `nebula3` en deux sites : `SessionPool` est une classe d'un sous-module, que
 # `nebula3.gclient.net` n'expose pas (l'y chercher ne rendrait que le module).
 CONSTRUCTEURS_DES_SDK: tuple[tuple[str, Callable[[Any], list[str]]], ...] = (
-    ("minio", _classes_hors_exception),
+    # `boto3` fabrique ses clients ; leur classe derive de `botocore.client`.
+    ("boto3", _fonctions_publiques),
+    ("botocore.client", _classes_de_client),
     ("nebula3.gclient.net", _pools_et_connexions),
     ("nebula3.gclient.net.SessionPool", _pools_et_connexions),
     ("chromadb", _fabriques_de_client),
@@ -958,7 +961,7 @@ class ArmementDesSdk:
     Attributes:
         barres: Par module de SDK, les noms qualifies des constructeurs barres.
         sites: Par constructeur, les `module.attribut` re-lies (un
-            `from minio import Minio` deja execute est un site de plus).
+            `from boto3 import client` deja execute est un site de plus).
         absents: Par module absent du processus, la raison. Un SDK qui ne s'importe
             pas n'y construit aucun client : c'est une constatation, pas un saut.
         classes: Les noms qualifies dont la classe elle-meme est barree (leur
@@ -979,20 +982,18 @@ class ArmementDesSdk:
 def barrer_les_sdk_de_store(journal: list[str]) -> ArmementDesSdk:
     """Fait lever tout constructeur de client de store, par quelque chemin que ce soit.
 
-    Deux couches, toutes deux necessaires :
+    Deux couches : la premiere pour les classes, la seconde pour le reste.
 
     1. la classe, dont l'`__init__` leve (:func:`_barrer_la_classe`). Elle prend
        les chemins qui ne passent par aucun nom : sous-classe, dictionnaire,
        attribut de classe, argument par defaut, fermeture ou `partial` captures
-       avant l'armement, `type(client)(…)`, `client.__class__(…)`. Mesure du
-       24 septembre 2026 sur `minio` : 8 chemins sur 10 echappaient au seul
-       rebondage des noms ;
-    2. les noms, re-lies partout (:func:`_barrer_le_constructeur`) : dans le
+       avant l'armement, `type(client)(…)`, `client.__class__(…)` ;
+    2. a defaut de classe, les noms, re-lies partout
+       (:func:`_barrer_le_constructeur`) : dans le
        module du SDK, ce qui prend tout import posterieur et tout
-       `getattr(minio, "Minio")`, et dans tout module deja charge qui porte
-       l'objet d'origine, alias compris. C'est la seule couche pour les
-       constructeurs qui ne sont pas des classes, comme les fabriques
-       `chromadb`.
+       `getattr(boto3, "client")`, et dans tout module deja charge qui porte
+       l'objet d'origine, alias compris. C'est la couche des fabriques, comme
+       celles de `chromadb`.
 
     Les clients de lecture du harnais, construits avant l'armement, survivent :
     leur `__init__` a deja tourne, et un `__init__` qui leve n'empeche que les
@@ -1023,14 +1024,16 @@ def barrer_les_sdk_de_store(journal: list[str]) -> ArmementDesSdk:
         barres[chemin] = [f"{chemin}.{nom}" for nom in noms]
         for nom in noms:
             qualifie = f"{chemin}.{nom}"
-            # La classe d'abord, sur l'original, avant que le rebondage des noms
-            # ne le remplace.
             raison = _barrer_la_classe(getattr(module, nom), qualifie, journal)
             if raison is None:
+                # Son nom reste lie a la classe : `botocore` en derive chaque
+                # client, et une fonction a sa place leverait un `TypeError`
+                # qui n'entrerait pas au journal.
                 classes.append(qualifie)
+                sites[qualifie] = [qualifie]
             else:
                 sans_classe[qualifie] = raison
-            sites[qualifie] = _barrer_le_constructeur(module, nom, qualifie, journal)
+                sites[qualifie] = _barrer_le_constructeur(module, nom, qualifie, journal)
     return ArmementDesSdk(
         barres=barres,
         sites=sites,
@@ -1055,7 +1058,7 @@ def _barrer_la_classe(original: Any, qualifie: str, journal: list[str]) -> str |
     non ses methodes.
 
     Le client de lecture, construit avant l'armement, survit : son `__init__` a
-    deja tourne. Mesure sur `minio` : il lit encore apres l'armement.
+    deja tourne.
     """
     if not inspect.isclass(original):
         return "n'est pas une classe (fabrique ou fonction) — seul le rebondage des noms la prend"

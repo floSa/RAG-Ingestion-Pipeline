@@ -743,7 +743,7 @@ Dépendances directes déclarées dans `pyproject.toml`, `requirements.txt` et
 | NebulaGraph (images `vesoft/nebula-*`, client `nebula3-python`) | Graphe de connaissances | Apache-2.0 |
 | PostgreSQL (image `postgres`) | Métadonnées Dagster | PostgreSQL License |
 | SeaweedFS (image `chrislusf/seaweedfs`) | Stockage d'objets | Apache-2.0 |
-| minio (minio-py) | Bibliothèque cliente S3 | Apache-2.0 |
+| boto3 | Bibliothèque cliente S3 | Apache-2.0 |
 | **Ce projet** | Code applicatif | aucun fichier `LICENSE` versionné : licence non déclarée |
 
 **PyMuPDF est sous AGPL-3.0.** Il est installé dans l'image `docling-service`

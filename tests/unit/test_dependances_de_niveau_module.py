@@ -8,7 +8,7 @@ en a besoin, ce qui permet a `test_vectors.py` et `test_nebula.py` d'exister
 (registre §3.4, §4.4, §4.28.d, §6.8).
 
 Ce fichier ne verifie pas l'importabilite cote hote, qui est une autre
-propriete : `bs4`, `minio` et `pydantic_settings` sont dans le venv du depot,
+propriete : `bs4`, `boto3` et `pydantic_settings` sont dans le venv du depot,
 donc trois des quatre modules a dependance s'importent quand meme. C'est
 `test_importabilite_cote_hote.py` qui la verifie.
 
@@ -34,7 +34,7 @@ NOMS_INTERNES = {"src", "docling_service"}
 # document.
 DEPENDANCES_ATTENDUES = {
     "extraction.py": {"bs4"},
-    "images.py": {"minio"},
+    "images.py": {"boto3", "botocore"},
     "main.py": {"fastapi"},
     "settings.py": {"pydantic_settings"},
 }

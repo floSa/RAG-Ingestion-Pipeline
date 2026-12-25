@@ -40,7 +40,7 @@ def _options(**kwargs: Any) -> SimpleNamespace:
     return SimpleNamespace(**kwargs)
 
 
-def test_la_structure_des_tables_est_lue_en_mode_rapide(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_la_structure_des_tables_est_lue_en_mode_precis(monkeypatch: pytest.MonkeyPatch) -> None:
     for nom, contenu in {
         "docling.datamodel.base_models": {"InputFormat": SimpleNamespace(PDF="pdf")},
         "docling.datamodel.pipeline_options": {
@@ -58,7 +58,7 @@ def test_la_structure_des_tables_est_lue_en_mode_rapide(monkeypatch: pytest.Monk
     options = extraction.get_converter().format_options["pdf"].pipeline_options  # type: ignore[attr-defined]
 
     assert options.do_table_structure is True
-    assert options.table_structure_options.mode == "fast"
+    assert options.table_structure_options.mode == "accurate"
 
 
 def test_le_decoupeur_n_emploie_pas_le_decoupage_ligne_a_ligne(
