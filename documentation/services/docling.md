@@ -153,17 +153,16 @@ consultables.
 | `anchoring.py` | rattachement des chunks Docling aux éléments du contrat |
 | `hierarchy.py` | rattachement de chaque titre à son titre parent |
 | `ranking.py` | rang d'un titre, quelle que soit la source |
-| `tableaux.py` | en-tête rendu à la suite d'un tableau coupé par une page |
 | `tableaux_image.py` | lecture par OCR des tableaux insérés comme image |
 | `matter.py` | repérage des parties d'un ouvrage qui ne sont pas du contenu (index, table des matières…) |
 | `language.py` | détection de la langue d'un document |
 | `embedding.py` | chargement et verrouillage du modèle d'embedding |
 | `settings.py` | configuration du service (pydantic-settings) |
 
-**Seize modules ne dépendent que de la bibliothèque standard**, et leur
+**Quinze modules ne dépendent que de la bibliothèque standard**, et leur
 logique est donc testée sans Docling, sans torch et sans GPU.
 
-**Le critère.** Le périmètre est les **20 modules** de `src/docling_service/` :
+**Le critère.** Le périmètre est les **19 modules** de `src/docling_service/` :
 les `*.py` du répertoire, moins le marqueur de paquet `__init__.py`, qui est
 vide. Un module porte une dépendance externe quand une instruction `import` ou
 `from ... import` du **corps du module** (donc ni dans une fonction, ni dans une
@@ -172,17 +171,17 @@ relatif, ni `src` ou `docling_service`, ni membre de `sys.stdlib_module_names`.
 Le balayage se fait à l'AST et est rejoué par
 `tests/unit/test_dependances_de_niveau_module.py`.
 
-Les seize : `anchoring.py`, `chunking.py`, `elements.py`, `embedding.py`,
+Les quinze : `anchoring.py`, `chunking.py`, `elements.py`, `embedding.py`,
 `hierarchy.py`, `jobs.py`, `language.py`, `markdown.py`, `matter.py`,
-`nebula.py`, `ngql.py`, `ranking.py`, `storage.py`, `tableaux.py`,
-`tableaux_image.py`, `vectors.py`.
+`nebula.py`, `ngql.py`, `ranking.py`, `storage.py`, `tableaux_image.py`,
+`vectors.py`.
 
 **Les quatre autres** : `extraction.py` (`bs4`),
 `images.py` (`boto3` et `botocore`, le client S3), `main.py` (`fastapi`),
 `settings.py` (`pydantic_settings`).
 
 `embedding.py`, `nebula.py`, `tableaux_image.py` et `vectors.py` figurent parmi les
-seize parce que leurs imports lourds (`sentence_transformers`, `nebula3`,
+quinze parce que leurs imports lourds (`sentence_transformers`, `nebula3`,
 `rapidocr`, `chromadb`) sont
 **différés** dans la fonction qui en a besoin. C'est ce qui permet à
 `tests/unit/test_vectors.py` et `tests/unit/test_nebula.py` de s'exécuter sans

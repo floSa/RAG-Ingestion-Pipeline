@@ -1,7 +1,7 @@
 """Quels modules du service d'extraction portent une dependance de niveau module.
 
 `documentation/services/docling.md` enumere ces modules ; ce fichier verifie
-que la phrase suit le code. Mesure : seize modules sur vingt n'ont pas de
+que la phrase suit le code. Mesure : quinze modules sur dix-neuf n'ont pas de
 dependance de niveau module, quatre en portent une. `embedding.py`,
 `nebula.py` et `vectors.py` placent leurs imports lourds dans la fonction qui
 en a besoin, ce qui permet a `test_vectors.py` et `test_nebula.py` d'exister

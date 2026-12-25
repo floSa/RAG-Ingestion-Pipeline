@@ -307,132 +307,6 @@
     },
     {
       "id": "T1",
-      "constat": "la suite est cherchee deux pages plus loin",
-      "fichier": "src/docling_service/tableaux.py",
-      "motif": "        b.page == a.page + 1\n",
-      "remplacement": "        b.page >= a.page + 1\n",
-      "fichier_de_test": "tests/unit/test_tableaux.py",
-      "test": "test_au_moindre_doute"
-    },
-    {
-      "id": "T2",
-      "constat": "un second tableau au milieu de la page passe pour une suite",
-      "fichier": "src/docling_service/tableaux.py",
-      "motif": "        and b.haut <= HAUT_DE_PAGE\n",
-      "remplacement": "",
-      "fichier_de_test": "tests/unit/test_tableaux.py",
-      "test": "test_au_moindre_doute"
-    },
-    {
-      "id": "T3",
-      "constat": "un premier tableau fini a mi-page passe pour coupe",
-      "fichier": "src/docling_service/tableaux.py",
-      "motif": "        and a.bas >= BAS_DE_PAGE\n",
-      "remplacement": "",
-      "fichier_de_test": "tests/unit/test_tableaux.py",
-      "test": "test_au_moindre_doute"
-    },
-    {
-      "id": "T4",
-      "constat": "l'aspect de la premiere ligne n'est plus compare",
-      "fichier": "src/docling_service/tableaux.py",
-      "motif": "premiere is None or premiere not in donnees or donnees & set(a.styles[:n])",
-      "remplacement": "donnees & set(a.styles[:n])",
-      "fichier_de_test": "tests/unit/test_tableaux.py",
-      "test": "test_au_moindre_doute"
-    },
-    {
-      "id": "T5",
-      "constat": "un en-tete sans aspect propre suffit",
-      "fichier": "src/docling_service/tableaux.py",
-      "motif": " or donnees & set(a.styles[:n])",
-      "remplacement": "",
-      "fichier_de_test": "tests/unit/test_tableaux.py",
-      "test": "test_au_moindre_doute"
-    },
-    {
-      "id": "T6",
-      "constat": "la nature des colonnes n'est plus comparee",
-      "fichier": "src/docling_service/tableaux.py",
-      "motif": "== {\"nombre\", \"texte\"}",
-      "remplacement": "== {\"rien\"}",
-      "fichier_de_test": "tests/unit/test_tableaux.py",
-      "test": "test_au_moindre_doute"
-    },
-    {
-      "id": "T7",
-      "constat": "rien ne prouve que la ligne est une donnee",
-      "fichier": "src/docling_service/tableaux.py",
-      "motif": "return not noms & set(b.textes[0]) and _commence_par_une_donnee(corps, b.textes)",
-      "remplacement": "return True",
-      "fichier_de_test": "tests/unit/test_tableaux.py",
-      "test": "test_au_moindre_doute"
-    },
-    {
-      "id": "T8",
-      "constat": "une annee passe pour une donnee",
-      "fichier": "src/docling_service/tableaux.py",
-      "motif": "if not texte or ANNEE.fullmatch(texte):",
-      "remplacement": "if not texte:",
-      "fichier_de_test": "tests/unit/test_tableaux.py",
-      "test": "test_des_annees"
-    },
-    {
-      "id": "T9",
-      "constat": "les colonnes ne sont plus alignees",
-      "fichier": "src/docling_service/tableaux.py",
-      "motif": "        and _colonnes_alignees(a, b)\n",
-      "remplacement": "",
-      "fichier_de_test": "tests/unit/test_tableaux.py",
-      "test": "test_au_moindre_doute"
-    },
-    {
-      "id": "T10",
-      "constat": "un paragraphe ne separe plus deux tableaux",
-      "fichier": "src/docling_service/tableaux.py",
-      "motif": "            if self._precedent and not _legende_du_dessus(item, self._precedent, pages):\n                self._precedent = None\n",
-      "remplacement": "",
-      "fichier_de_test": "tests/unit/test_tableaux.py",
-      "test": "test_tout_ce_qui_est_ecrit"
-    },
-    {
-      "id": "T11",
-      "constat": "la legende du second tableau est ignoree",
-      "fichier": "src/docling_service/tableaux.py",
-      "motif": "avant and actuel and not item.captions and est_la_suite",
-      "remplacement": "avant and actuel and est_la_suite",
-      "fichier_de_test": "tests/unit/test_tableaux.py",
-      "test": "test_au_moindre_doute"
-    },
-    {
-      "id": "T12",
-      "constat": "la suite garde sa premiere ligne en en-tete",
-      "fichier": "src/docling_service/tableaux.py",
-      "motif": "                \"column_header\": False,\n",
-      "remplacement": "",
-      "fichier_de_test": "tests/unit/test_tableaux.py",
-      "test": "test_la_suite_recoit"
-    },
-    {
-      "id": "T13",
-      "constat": "la troisieme page perd l'en-tete",
-      "fichier": "src/docling_service/tableaux.py",
-      "motif": "                entete=avant.entete,\n",
-      "remplacement": "                entete=(),\n",
-      "fichier_de_test": "tests/unit/test_tableaux.py",
-      "test": "test_une_troisieme_page"
-    },
-    {
-      "id": "T14",
-      "constat": "la fin d'une ligne coupee reste sans nom",
-      "fichier": "src/docling_service/tableaux.py",
-      "motif": "            \"text\": a.textes[-1][0],",
-      "remplacement": "            \"text\": \"\",",
-      "fichier_de_test": "tests/unit/test_tableaux.py",
-      "test": "test_la_fin_d_une_ligne"
-    },
-    {
-      "id": "T15",
       "constat": "un seul lecteur suffit",
       "fichier": "src/docling_service/tableaux_image.py",
       "motif": "            sur = confirmes and confiance",
@@ -441,7 +315,7 @@
       "test": "test_deux_lectures_differentes"
     },
     {
-      "id": "T16",
+      "id": "T2",
       "constat": "un texte non confirme n'ecarte plus le tableau",
       "fichier": "src/docling_service/tableaux_image.py",
       "motif": "return retenus if retenus and complets else None",
@@ -450,7 +324,7 @@
       "test": "test_un_seul_texte"
     },
     {
-      "id": "T17",
+      "id": "T3",
       "constat": "la confiance n'est plus exigee",
       "fichier": "src/docling_service/tableaux_image.py",
       "motif": "CONFIANCE_MIN = 0.8",
@@ -459,7 +333,7 @@
       "test": "test_un_seul_texte"
     },
     {
-      "id": "T18",
+      "id": "T4",
       "constat": "les mots perdus ne comptent plus",
       "fichier": "src/docling_service/tableaux_image.py",
       "motif": "    if places != Counter(mot for lu in lus for mot in lu.texte.split()):",
@@ -468,7 +342,7 @@
       "test": "test_chaque_mot_lu"
     },
     {
-      "id": "T19",
+      "id": "T5",
       "constat": "un tableau douteux est garde",
       "fichier": "src/docling_service/tableaux_image.py",
       "motif": "        if raison or candidat is None:",
@@ -477,16 +351,7 @@
       "test": "test_au_moindre_doute"
     },
     {
-      "id": "T20",
-      "constat": "un suivi neuf a chaque lot",
-      "fichier": "src/docling_service/extraction.py",
-      "motif": "                    suivi,\n                    # Un scan",
-      "remplacement": "                    tableaux.Suivi(),\n                    # Un scan",
-      "fichier_de_test": "tests/unit/test_extraction.py",
-      "test": "test_un_seul_suivi"
-    },
-    {
-      "id": "T21",
+      "id": "T6",
       "constat": "la mention OCR ne suit plus les passages",
       "fichier": "src/docling_service/vectors.py",
       "motif": "texte = \"\\n\".join([texte, *sorted(marques)])",
@@ -495,7 +360,7 @@
       "test": "test_la_mention_ocr"
     },
     {
-      "id": "T22",
+      "id": "T7",
       "constat": "onnxruntime peut envoyer ses mesures",
       "fichier": "src/docling_service/tableaux_image.py",
       "motif": "os.environ.setdefault(\"ORT_DISABLE_TELEMETRY\", \"1\")",
@@ -504,16 +369,7 @@
       "test": "test_onnxruntime"
     },
     {
-      "id": "T23",
-      "constat": "une valeur deja vue ne prouve plus rien",
-      "fichier": "src/docling_service/tableaux.py",
-      "motif": "elif colonne and texte in avant and any(li[colonne] in avant for li in suite[1:]):",
-      "remplacement": "elif False:",
-      "fichier_de_test": "tests/unit/test_tableaux.py",
-      "test": "test_une_valeur_deja_vue"
-    },
-    {
-      "id": "T24",
+      "id": "T8",
       "constat": "un I majuscule reste lu l",
       "fichier": "src/docling_service/tableaux_image.py",
       "motif": "texte=I_LU_L.sub(\"I\", texte.strip())",
@@ -522,58 +378,13 @@
       "test": "test_un_i_majuscule"
     },
     {
-      "id": "T25",
-      "constat": "le numero suivant d'un nom de ligne ne prouve plus rien",
-      "fichier": "src/docling_service/tableaux.py",
-      "motif": "if numerotee and forme in",
-      "remplacement": "if False and forme in",
-      "fichier_de_test": "tests/unit/test_tableaux.py",
-      "test": "test_le_numero_suivant"
-    },
-    {
-      "id": "T26",
-      "constat": "des nombres croissants prouvent une suite",
-      "fichier": "src/docling_service/tableaux.py",
-      "motif": "return bool(nombres) and not _croissants(nombres)",
-      "remplacement": "return bool(nombres)",
-      "fichier_de_test": "tests/unit/test_tableaux.py",
-      "test": "test_des_nombres_qui_sont"
-    },
-    {
-      "id": "T27",
-      "constat": "reprendre un nom de colonne n'arrete plus rien",
-      "fichier": "src/docling_service/tableaux.py",
-      "motif": "return not noms & set(b.textes[0]) and _commence",
-      "remplacement": "return _commence",
-      "fichier_de_test": "tests/unit/test_tableaux.py",
-      "test": "test_au_moindre_doute"
-    },
-    {
-      "id": "T28",
-      "constat": "un en-tete incomplet passe pour une fin de ligne",
-      "fichier": "src/docling_service/tableaux.py",
-      "motif": "return not any(texte[:1].isupper() for texte in ligne)",
-      "remplacement": "return True",
-      "fichier_de_test": "tests/unit/test_tableaux.py",
-      "test": "test_au_moindre_doute"
-    },
-    {
-      "id": "T29",
-      "constat": "« T1 » passe pour un nombre",
-      "fichier": "src/docling_service/tableaux.py",
-      "motif": "bool(signes) and signes[0].isdigit() and 2",
-      "remplacement": "bool(signes) and 2",
-      "fichier_de_test": "tests/unit/test_tableaux.py",
-      "test": "test_des_nombres_qui_sont"
-    },
-    {
-      "id": "T30",
-      "constat": "un seul mot commun prouve une suite",
-      "fichier": "src/docling_service/tableaux.py",
-      "motif": " and any(li[colonne] in avant for li in suite[1:]):",
-      "remplacement": ":",
-      "fichier_de_test": "tests/unit/test_tableaux.py",
-      "test": "test_un_mot_commun_isole"
+      "id": "T9",
+      "constat": "un chiffre vu seulement tres agrandi ecarte le tableau",
+      "fichier": "src/docling_service/tableaux_image.py",
+      "motif": "        accord = accorder([lectures[-1], lire_zone(page, zone, LOUPE)])",
+      "remplacement": "        accord = None",
+      "fichier_de_test": "tests/unit/test_tableaux_image.py",
+      "test": "test_un_chiffre_vu"
     }
   ]
 }

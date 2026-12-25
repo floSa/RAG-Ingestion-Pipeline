@@ -31,3 +31,9 @@ lus une seule fois, à la fin.
 6. aucun modèle à télécharger.
 
 Une correction qui manque une clause n'est pas adoptée.
+
+## Dernier jeu d'images, déclaré avant sa mesure
+
+Dix images neuves. Regardées à l'œil avant tout passage : **neuf lisibles**, dont
+des images de 72 à 100 points par pouce, et **une illisible** (50 points par
+pouce, très compressée). Ce classement ne change plus.

@@ -37,6 +37,9 @@ MARQUE = "[Tableau lu dans une image par OCR]"
 # Agrandissements des lectures : les deux premieres, puis celle qui departage.
 ECHELLES = (2.0, 4.0)
 ARBITRE = 3.0
+# Dernier recours, compare a la seconde lecture seule : un chiffre isole d'une image
+# fine n'est vu que tres agrandi.
+LOUPE = 6.0
 # Confiance minimale d'un texte retenu.
 CONFIANCE_MIN = 0.8
 # Part minimale de cases remplies : en dessous, la grille est mal lue, ou le
@@ -175,13 +178,15 @@ def lire_zone(page: Any, zone: Boite, echelle: float) -> list[Lu]:
 
 
 def lire_surement(page: Any, zone: Boite) -> list[Lu] | None:
-    """Lit une zone deux fois, trois si les deux lectures different."""
+    """Lit une zone deux fois, puis une ou deux de plus si les lectures different."""
     lectures = [lire_zone(page, zone, echelle) for echelle in ECHELLES]
     if not all(lectures):
         return None
     accord = accorder(lectures)
     if accord is None:
         accord = accorder([*lectures, lire_zone(page, zone, ARBITRE)])
+    if accord is None:
+        accord = accorder([lectures[-1], lire_zone(page, zone, LOUPE)])
     return accord
 
 

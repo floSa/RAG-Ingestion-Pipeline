@@ -110,6 +110,20 @@ def test_la_lecture_d_arbitrage_n_a_lieu_qu_en_cas_de_desaccord(
     assert demandees == [2.0, 4.0, 3.0]
 
 
+@pytest.mark.parametrize("a_la_loupe", ["1", "7"])
+def test_un_chiffre_vu_seulement_tres_agrandi_est_confirme_par_une_quatrieme_lecture(
+    monkeypatch: pytest.MonkeyPatch, a_la_loupe: str
+) -> None:
+    """Le « 1 » echappe aux lectures 2 et 3 : sans la derniere, tout est perdu."""
+    nom, chiffre = Lu((0, 0, 20, 10), "Pompe", 0.9), Lu((50, 0, 55, 10), "1", 0.9)
+    vus = {2.0: [nom], 3.0: [nom], 4.0: [nom, chiffre]}
+    vus[6.0] = [nom, Lu(chiffre.boite, a_la_loupe, 0.9)]
+    monkeypatch.setattr(ti, "lire_zone", lambda p, z, echelle: vus[echelle])
+
+    attendu = [nom, chiffre] if a_la_loupe == "1" else None
+    assert ti.lire_surement(None, (0, 0, 1, 1)) == attendu
+
+
 def test_une_zone_sans_texte_n_est_pas_lue_une_troisieme_fois(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
