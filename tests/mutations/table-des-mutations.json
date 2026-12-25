@@ -520,6 +520,15 @@
       "remplacement": "texte=texte.strip()",
       "fichier_de_test": "tests/unit/test_tableaux_image.py",
       "test": "test_un_i_majuscule"
+    },
+    {
+      "id": "T25",
+      "constat": "le numero suivant d'un nom de ligne ne prouve plus rien",
+      "fichier": "src/docling_service/tableaux.py",
+      "motif": "if numerotee and forme in",
+      "remplacement": "if False and forme in",
+      "fichier_de_test": "tests/unit/test_tableaux.py",
+      "test": "test_le_numero_suivant"
     }
   ]
 }

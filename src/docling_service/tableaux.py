@@ -246,11 +246,17 @@ def _est_une_donnee(corps: Sequence[Sequence[str]], ligne: Sequence[str]) -> boo
 
     - une de ses valeurs est deja dans la meme colonne (« en service ») ;
     - elle remplit d'un nombre une colonne de nombres. Une annee ne prouve rien,
-      c'est aussi un nom de colonne, sauf si la colonne contient deja des annees ;
+      c'est aussi un nom de colonne, meme sous une colonne d'annees ;
+    - son nom suit la forme des precedents, au numero pres (« Pompe 7 », puis
+      « Pompe 8 ») ;
     - elle n'a ni nom de ligne ni toutes ses cases : c'est la fin d'une ligne
       coupee, un en-tete ne laisse vide que son coin.
     """
     if not ligne[0] and "" in ligne[1:]:
+        return True
+    forme = _forme(ligne[0])
+    numerotee = "#" in forme and any(c.isalpha() for c in forme)
+    if numerotee and forme in {_forme(li[0]) for li in corps}:
         return True
     for colonne, texte in enumerate(ligne):
         avant = [li[colonne] for li in corps]
@@ -258,9 +264,12 @@ def _est_une_donnee(corps: Sequence[Sequence[str]], ligne: Sequence[str]) -> boo
             return True
         if _nature([texte]) == _nature(avant) == "nombre" and not ANNEE.fullmatch(texte):
             return True
-        if ANNEE.fullmatch(texte) and any(ANNEE.fullmatch(t) for t in avant):
-            return True
     return False
+
+
+def _forme(texte: str) -> str:
+    """Le texte, chaque nombre remplace par « # »."""
+    return re.sub(r"\d+", "#", texte)
 
 
 def donner_l_entete(table: Any, a: Morceau) -> None:

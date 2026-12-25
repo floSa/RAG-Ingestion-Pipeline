@@ -202,12 +202,24 @@ def test_une_valeur_deja_vue_dans_la_colonne_prouve_la_suite(entetes: int) -> No
     assert suivi.passer(b, pages) is True
 
 
-def test_une_annee_prouve_la_suite_d_une_colonne_d_annees() -> None:
-    pages, suivi = _pages(), Suivi()
-    a = _table(pages, 1, 680, [TETE, ["Pompe A", "1998", "a"], ["Pompe B", "2003", "b"]], GRAS)
-    suivi.passer(a, pages)
+ANNEES = [["Site", "Ouvert"], ["Site 1", "1998"], ["Site 2", "2003"]]
 
-    assert suivi.passer(_table(pages, 2, 60, [["Pompe C", "2011", "c"]]), pages) is True
+
+def test_le_numero_suivant_dans_les_noms_de_ligne_prouve_la_suite() -> None:
+    pages, suivi = _pages(), Suivi()
+    suivi.passer(_table(pages, 1, 680, ANNEES, GRAS), pages)
+
+    assert suivi.passer(_table(pages, 2, 60, [["Site 3", "2011"]]), pages) is True
+
+
+@pytest.mark.parametrize("nom", ["Poste", "2030"])
+def test_des_annees_sous_des_annees_ne_prouvent_rien(nom: str) -> None:
+    """Un budget par annee, juste apres une liste de sites et leur ouverture."""
+    pages, suivi = _pages(), Suivi()
+    b = _table(pages, 2, 60, [[nom, "2031"], ["Loyer", "110"]])
+    suivi.passer(_table(pages, 1, 680, ANNEES, GRAS), pages)
+
+    assert suivi.passer(b, pages) is False
 
 
 @pytest.mark.parametrize(
