@@ -228,6 +228,7 @@ def test_docling_ne_voit_pas_d_en_tete_un_texte_suffit() -> None:
         pytest.param({}, {"lignes": [["a", "1"], ["b", "2"]]}, id="nombre-de-colonnes"),
         pytest.param({}, {"numero": 3}, id="page-sautee"),
         pytest.param({}, {"haut": 300}, id="suite-au-milieu-de-la-page"),
+        pytest.param({}, {"haut": 300, "lignes": SUITE * 10}, id="suite-du-milieu-au-bas"),
         pytest.param({"haut": 300}, {}, id="premier-finit-a-mi-page"),
         pytest.param({"haut": 100}, {}, id="premier-finit-en-haut"),
         pytest.param({}, {"legendes": 1}, id="second-avec-legende"),

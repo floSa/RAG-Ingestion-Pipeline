@@ -590,3 +590,25 @@ class TestPageNoEndAtteintLaMetadonneeDeChunk:
         assert metas[0]["page_no_end"] != metas[0]["page_no"], (
             "la page de fin recopie la page d'entree : l'enjambement est perdu"
         )
+
+
+def test_la_mention_ocr_suit_chaque_passage_qui_couvre_le_tableau(monkeypatch: Any) -> None:
+    """Un passage peut commencer par un autre element et contenir le tableau."""
+    from types import SimpleNamespace
+
+    from src.docling_service import vectors as module
+
+    def morceau(*refs: str) -> Any:
+        items = [SimpleNamespace(self_ref=ref) for ref in refs]
+        return SimpleNamespace(text="v" * 60, meta=SimpleNamespace(doc_items=items))
+
+    morceaux = [morceau("#/t/0"), morceau("#/t/0", "#/tables/0"), morceau("#/tables/0", "#/x")]
+    monkeypatch.setattr(module, "get_chunker", lambda: SimpleNamespace(chunk=lambda d: morceaux))
+    elements = [
+        {"id": "aa3de10738", "self_ref": "#/t/0", "marque": ""},
+        {"id": "bb3de10738", "self_ref": "#/tables/0", "marque": "[OCR]"},
+    ]
+
+    _, textes, _ = module.build_chunks(elements, IDENTITE, None, document=object())
+
+    assert textes == ["v" * 60, "v" * 60 + "\n[OCR]", "v" * 60 + "\n[OCR]"]

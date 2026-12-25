@@ -167,6 +167,15 @@ class TestTableText:
         assert element["label"] == "table"
         assert "| a | b |" in element["text"]
 
+    def test_la_mention_d_un_tableau_en_image_entre_dans_l_identifiant(self):
+        # L'identifiant derive du texte publie, mention comprise : sinon le
+        # recalculer depuis le graphe donnerait un autre identifiant.
+        acc = DocumentAccumulator(document_identity("mds/doc.md"))
+        element = acc.add_item(FakeTableItem(), document=object(), marque="[OCR]")
+        assert element["text"] == "[OCR]\n\n| a | b |\n|---|---|\n| 1 | 2 |"
+        assert element["marque"] == "[OCR]"
+        assert element["id"] == compute_id("mds/doc", element["page_no"], 0, element["text"])
+
 
 class TestDocumentAccumulator:
     def test_order_increments(self):

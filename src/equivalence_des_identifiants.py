@@ -835,7 +835,8 @@ SDK_DE_STORE: tuple[str, ...] = ("boto3", "botocore", "nebula3", "chromadb")
 # `docling_core`, `fitz`), nettoyage HTML (`bs4`, `readability`, `trafilatura`),
 # calcul de plongements (`sentence_transformers`), orchestration (`dagster`),
 # service HTTP (`fastapi`, `uvicorn`), modeles et configuration (`pydantic`,
-# `pydantic_settings`, `yaml`), lecture des images (`rapidocr`), et le client HTTP generique (`requests`).
+# `pydantic_settings`, `yaml`), lecture des images (`rapidocr`), et le client HTTP
+# generique (`requests`).
 #
 # Limite de cette classe : `requests`, client HTTP generique, peut ecrire dans un
 # store par son API REST sans passer par aucun SDK. Il est classe « pas un
