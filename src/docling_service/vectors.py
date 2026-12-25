@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any
 
 from src.docling_service import chunking
-from src.docling_service.anchoring import block_size, index_by_self_ref, resolve_anchors
+from src.docling_service.anchoring import block_size, resolve_anchors
 from src.docling_service.chunking import has_content
 from src.docling_service.elements import DocumentFacts, DocumentIdentity
 from src.docling_service.embedding import (
@@ -255,7 +255,6 @@ def build_chunks(
     morceaux = list(get_chunker().chunk(document))
     refs = [[str(item.self_ref) for item in c.meta.doc_items] for c in morceaux]
     ancres = resolve_anchors(refs, liste)
-    par_ref = index_by_self_ref(liste)
 
     ids: list[str] = []
     texts: list[str] = []
@@ -285,11 +284,6 @@ def build_chunks(
         autonome = ancre.count == 1
         if autonome and (not has_content(texte) or len(texte) < settings.min_chunk_chars):
             continue
-
-        # En fin de passage : si la fenetre du modele le coupe, c'est la mention
-        # qui manque au vecteur, pas une valeur. Le texte stocke garde tout.
-        marques = {par_ref[r]["marque"] for r in refs_du_chunk if par_ref.get(r, {}).get("marque")}
-        texte = "\n".join([texte, *sorted(marques)])
 
         element = ancre.element
         element_id = str(element["id"])

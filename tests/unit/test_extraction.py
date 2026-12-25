@@ -170,7 +170,7 @@ class TestUnLotPdfEnEchecRetireLeDocumentPartiel:
             pages_ecartees: Pages que `_front_back_matter_pages` declare sautees.
         """
         trace: dict[str, Any] = {"persistes": [], "oublies": [], "convertis": []}
-        trace["images"] = []
+        trace["suivis"] = []
 
         # `fitz` est pose par `monkeypatch.setitem`, donc revoque a la fin du
         # test : contrairement a un bouchon pose a la main dans `sys.modules`,
@@ -195,10 +195,10 @@ class TestUnLotPdfEnEchecRetireLeDocumentPartiel:
             end_page: int,
             body_size: Any,
             size_ranks: Any,
-            lire_les_images: Any,
+            suivi: Any,
         ) -> Any:
             trace["convertis"].append((start_page, end_page))
-            trace["images"].append(lire_les_images)
+            trace["suivis"].append(suivi)
             if start_page in lots_qui_echouent:
                 raise RuntimeError(f"page {start_page} illisible")
             # Un element par page du lot, avec ses deux pages : le bouchon doit
@@ -251,19 +251,19 @@ class TestUnLotPdfEnEchecRetireLeDocumentPartiel:
         assert trace["persistes"], "le cas voulu n'est pas atteint : aucun lot n'a ete ecrit"
         assert "retire" in str(leve.value)
 
-    @pytest.mark.parametrize("scan", [True, False])
-    def test_les_tableaux_en_image_ne_sont_pas_relus_dans_un_scan(
-        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, scan: bool
+    def test_un_seul_suivi_des_tableaux_pour_tous_les_lots(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
     ) -> None:
-        """Un scan est deja lu par OCR, page entiere."""
+        """Un suivi par lot perdrait les tableaux coupes entre deux lots."""
         trace = self._monter(monkeypatch, lots_qui_echouent=set())
-        monkeypatch.setattr(extraction, "_has_text_layer", lambda *a, **k: not scan)
         pdf = tmp_path / "livre.pdf"
         pdf.write_bytes(b"%PDF-1.4")
 
         extraction._extract_pdf(pdf, self.IDENTITE, "empreinte", lambda **k: None)
 
-        assert set(trace["images"]) == {not scan}
+        assert len(trace["suivis"]) > 1
+        assert trace["suivis"][0] is not None
+        assert len({id(suivi) for suivi in trace["suivis"]}) == 1
 
     def test_les_lots_suivants_sont_quand_meme_tentes(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -434,7 +434,7 @@ class TestLeCompteurDePagesPerduesEstGardeASonSiteDAppel:
             end_page: int,
             body_size: Any,
             size_ranks: Any,
-            lire_les_images: Any,
+            suivi: Any,
         ) -> Any:
             # Chaque element couvre sa page et la suivante, et aucun element ne
             # prend les pages paires pour page d'entree.
@@ -871,34 +871,3 @@ def test_les_images_refusees_par_le_stockage_sont_comptees_par_document(
     # Deux fois : le compte est celui du document, pas celui du service.
     for _ in range(2):
         assert extraction.extract(note, source_path="mds/note.md")["images_failed"] == 2
-
-
-@pytest.mark.parametrize("lire", [True, False])
-def test_seul_un_tableau_lu_dans_une_image_porte_la_mention(
-    monkeypatch: pytest.MonkeyPatch, lire: bool
-) -> None:
-    from types import SimpleNamespace
-
-    from src.docling_service.elements import DocumentAccumulator, document_identity
-
-    items = [
-        SimpleNamespace(label="text", text=f"texte {i}", prov=[], self_ref=f"#/{i}")
-        for i in range(2)
-    ]
-    document = SimpleNamespace(iterate_items=lambda: [(item, 0) for item in items])
-    convertisseur = SimpleNamespace(convert=lambda *a, **k: SimpleNamespace(document=document))
-    monkeypatch.setattr(extraction.tableaux_image, "completer", lambda *a: {"#/1"})
-
-    elements, _, _ = extraction._convert_batch(
-        convertisseur,
-        "l.pdf",
-        "l",
-        None,
-        DocumentAccumulator(document_identity("pdfs/l.pdf")),
-        1,
-        1,
-        lire_les_images=lire,
-    )
-
-    marque = extraction.tableaux_image.MARQUE
-    assert [e["text"].startswith(marque) for e in elements] == [False, lire]

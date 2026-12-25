@@ -153,7 +153,7 @@ consultables.
 | `anchoring.py` | rattachement des chunks Docling aux éléments du contrat |
 | `hierarchy.py` | rattachement de chaque titre à son titre parent |
 | `ranking.py` | rang d'un titre, quelle que soit la source |
-| `tableaux_image.py` | lecture par OCR des tableaux insérés comme image |
+| `tableaux.py` | en-tête rendu à la suite d'un tableau coupé par une page |
 | `matter.py` | repérage des parties d'un ouvrage qui ne sont pas du contenu (index, table des matières…) |
 | `language.py` | détection de la langue d'un document |
 | `embedding.py` | chargement et verrouillage du modèle d'embedding |
@@ -173,16 +173,14 @@ Le balayage se fait à l'AST et est rejoué par
 
 Les quinze : `anchoring.py`, `chunking.py`, `elements.py`, `embedding.py`,
 `hierarchy.py`, `jobs.py`, `language.py`, `markdown.py`, `matter.py`,
-`nebula.py`, `ngql.py`, `ranking.py`, `storage.py`, `tableaux_image.py`,
-`vectors.py`.
+`nebula.py`, `ngql.py`, `ranking.py`, `storage.py`, `tableaux.py`, `vectors.py`.
 
 **Les quatre autres** : `extraction.py` (`bs4`),
 `images.py` (`boto3` et `botocore`, le client S3), `main.py` (`fastapi`),
 `settings.py` (`pydantic_settings`).
 
-`embedding.py`, `nebula.py`, `tableaux_image.py` et `vectors.py` figurent parmi les
-quinze parce que leurs imports lourds (`sentence_transformers`, `nebula3`,
-`rapidocr`, `chromadb`) sont
+`embedding.py`, `nebula.py` et `vectors.py` figurent parmi les
+quinze parce que leurs imports lourds (`sentence_transformers`, `nebula3`, `chromadb`) sont
 **différés** dans la fonction qui en a besoin. C'est ce qui permet à
 `tests/unit/test_vectors.py` et `tests/unit/test_nebula.py` de s'exécuter sans
 ces paquets, absents du venv du dépôt (registre §3.4, §4.4, §4.28.d).

@@ -40,7 +40,7 @@ DEPENDANCES_ATTENDUES = {
 }
 
 # Modules dont les imports lourds sont differes dans une fonction.
-DEVERROUILLES = ("embedding.py", "nebula.py", "tableaux_image.py", "vectors.py")
+DEVERROUILLES = ("embedding.py", "nebula.py", "vectors.py")
 
 
 def _dependances_de_niveau_module(chemin: Path) -> set[str]:

@@ -94,7 +94,6 @@ module = [
     "nebula3.*",
     "chromadb.*",
     "sentence_transformers.*",
-    "rapidocr.*",
     "bs4",
     "fastapi.*",
     "uvicorn",

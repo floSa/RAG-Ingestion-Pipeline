@@ -367,11 +367,7 @@ class DocumentAccumulator:
         return self._global_order
 
     def add_item(
-        self,
-        item: Any,
-        document: Any = None,
-        heading_rank: int | None = None,
-        marque: str = "",
+        self, item: Any, document: Any = None, heading_rank: int | None = None
     ) -> dict[str, Any]:
         """Construit l'element correspondant a un item Docling.
 
@@ -382,9 +378,6 @@ class DocumentAccumulator:
             heading_rank: Rang du titre, 0 designant le niveau le plus haut.
                 Ignore pour les elements qui ne sont pas des titres. Absent,
                 tous les titres sont freres sous le document.
-            marque: Mention placee en tete du texte : le tableau vient d'une
-                image. Elle entre dans l'identifiant, qui derive ainsi toujours
-                du texte publie.
 
         Returns:
             Le dict element, positions et rattachement hierarchique renseignes.
@@ -397,8 +390,6 @@ class DocumentAccumulator:
         page_no, page_no_end = item_page_span(item)
         label = item_label(item)
         text = item_text(item, document)
-        if marque:
-            text = f"{marque}\n\n{text}"
 
         position_in_page = self._page_counters.get(page_no, 0)
         self._page_counters[page_no] = position_in_page + 1
@@ -444,8 +435,6 @@ class DocumentAccumulator:
             "page_no_end": page_no_end,
             "bbox": extract_bbox(prov.bbox if prov else None),
             "text": text,
-            # Reportee sur chaque passage par `vectors.build_chunks`.
-            "marque": marque,
             "order": self._global_order,
             "reference_id": reference_id,
             "depth": depth,
