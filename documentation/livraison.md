@@ -269,10 +269,11 @@ INFO [src.docling_service.nebula] Schema semantique NebulaGraph pret.
 **Ne pas redémarrer `agent-api` après une purge** (détail au
 [§6.6](#66-après-une-purge-ne-pas-redémarrer-lagent)).
 
-**Le compte annoncé par la purge est un point d'arrêt.** Sur la pile en
-service, elle doit annoncer **212 objets supprimés**, sous l'adresse
-`seaweedfs:8333` qu'elle vient d'afficher. Un autre compte ou une autre adresse
-arrête la procédure : ne pas réingérer tant que l'écart n'est pas expliqué.
+**Le compte annoncé par la purge est un point d'arrêt.** Relever le nombre
+d'objets juste avant, avec `python -m src.verify_data` : la purge doit annoncer
+le même, sous l'adresse `seaweedfs:8333` qu'elle vient d'afficher. Sur un
+stockage neuf, c'est **0**. Un autre compte ou une autre adresse arrête la
+procédure : ne pas réingérer tant que l'écart n'est pas expliqué.
 
 > `wipe_stores` n'est pas exécuté par ce document, parce qu'il écrit. Voir le
 > [§9](#9-chaque-commande-de-ce-document--exécutée-ou-non).
@@ -339,6 +340,10 @@ s'appelle désormais
 `test_the_absence_of_h2_is_shared_by_seven_chapters_so_it_explains_nothing`.
 
 ### 4.2 Les huit comptes, et l'empreinte des clés
+
+Ces chiffres sont ceux du corpus du 25 septembre 2026 (23 documents, 212 images).
+Avec d'autres documents, ils changent : reprendre alors la recette, pas les
+valeurs.
 
 Compter les sommets par `MATCH … RETURN count(n)`, **tag par tag**. Ne pas
 utiliser `SHOW STATS`, qui rend 0 sur un space peuplé.
@@ -821,6 +826,10 @@ de la page.
 |---|---|---|---|---|
 | 71 pages, 3 tableaux | 365 | 243 | 238 | 3 |
 | 280 pages, 17 tableaux | 2 805 | 2 562 | 2 510 | 11 |
+
+Comptes relevés le 24 décembre 2026 en mode rapide. Le mode précis, retenu
+depuis, change encore le texte de certains tableaux, donc l'identifiant de ces
+éléments ([mesures](extraction_donnees.md#tableaux-des-pdf)).
 
 - Un jeu de questions qui désigne un élément de ces pages est à refaire. Les
   4 identifiants de PDF du jeu du 2 septembre 2026 sont tous conservés.

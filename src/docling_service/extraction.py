@@ -117,7 +117,8 @@ def get_converter(ocr: bool = False) -> DocumentConverter:
     logger.info("Chargement des modeles Docling (ocr=%s)...", ocr)
     # Docling active l'OCR par defaut : sur un livre de plusieurs centaines de
     # pages, cela multiplie le temps de conversion.
-    # La structure des tables est lue, en mode rapide. Sans elle, une table n'a
+    # La structure des tables est lue, en mode precis : le mode rapide decalait
+    # les colonnes de tableaux simples a bordures. Sans structure, une table n'a
     # qu'une seule cellule, le passage ne dit plus a quelle ligne ni a quelle
     # colonne appartient une valeur, et chaque cellule devient en plus un
     # element isole du graphe. Mesures : documentation/extraction_donnees.md.
@@ -127,7 +128,7 @@ def get_converter(ocr: bool = False) -> DocumentConverter:
     options = PdfPipelineOptions(
         do_ocr=ocr,
         do_table_structure=True,
-        table_structure_options=TableStructureOptions(mode=TableFormerMode.FAST),
+        table_structure_options=TableStructureOptions(mode=TableFormerMode.ACCURATE),
     )
     return DocumentConverter(
         format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=options)}
