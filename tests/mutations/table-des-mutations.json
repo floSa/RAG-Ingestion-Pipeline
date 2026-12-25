@@ -537,7 +537,7 @@
       "motif": "return bool(nombres) and not _intervalle_regulier(nombres)",
       "remplacement": "return bool(nombres)",
       "fichier_de_test": "tests/unit/test_tableaux.py",
-      "test": "test_des_nombres_a_intervalle"
+      "test": "test_des_nombres_qui_sont"
     },
     {
       "id": "T27",
@@ -556,6 +556,15 @@
       "remplacement": "return True",
       "fichier_de_test": "tests/unit/test_tableaux.py",
       "test": "test_au_moindre_doute"
+    },
+    {
+      "id": "T29",
+      "constat": "« T1 » passe pour un nombre",
+      "fichier": "src/docling_service/tableaux.py",
+      "motif": "bool(signes) and signes[0].isdigit() and 2",
+      "remplacement": "bool(signes) and 2",
+      "fichier_de_test": "tests/unit/test_tableaux.py",
+      "test": "test_des_nombres_qui_sont"
     }
   ]
 }

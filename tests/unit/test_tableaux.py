@@ -227,15 +227,14 @@ TAILLES = [["Ville", "Est", "Sud", "Nord"], ["Olm", "3", "9", "4"], ["Vern", "8"
     [
         (["Taille", "36", "38", "40"], False),
         (["Tour", "1", "2", ""], False),
+        (["Secteur", "T1", "T2", "T4"], False),
         (["Tarn", "36", "38", "41"], True),
         (["Tarn", "6", "8", ""], True),
         (["Tarn", "6", "", ""], True),
         (["Tarn", "1,5", "2,5", "3,5"], True),
     ],
 )
-def test_des_nombres_a_intervalle_regulier_ne_prouvent_rien(
-    premiere: list[str], attendu: bool
-) -> None:
+def test_des_nombres_qui_sont_des_noms_ne_prouvent_rien(premiere: list[str], attendu: bool) -> None:
     pages, suivi = _pages(), Suivi()
     suivi.passer(_table(pages, 1, 680, TAILLES, GRAS), pages)
 

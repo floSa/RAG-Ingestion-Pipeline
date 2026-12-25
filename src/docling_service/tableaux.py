@@ -163,10 +163,16 @@ def _style(cellules: Sequence[Any], ligne: int, page: Any) -> Style | None:
 def _nature(textes: Sequence[str]) -> str:
     """« nombre », « texte », ou rien si la colonne melange les deux."""
     remplis = [t for t in textes if t]
-    nombres = sum(2 * sum(c.isdigit() for c in t) >= sum(c.isalnum() for c in t) for t in remplis)
+    nombres = sum(_est_un_nombre(t) for t in remplis)
     if not remplis or 0 < nombres < len(remplis):
         return ""
     return "nombre" if nombres else "texte"
+
+
+def _est_un_nombre(texte: str) -> bool:
+    """Vrai pour « 1 250,00 », « -3 % » ou « 12h15 » ; faux pour « T1 » et « 3 mois »."""
+    signes = [c for c in texte if c.isalnum()]
+    return bool(signes) and signes[0].isdigit() and 2 * sum(map(str.isdigit, signes)) >= len(signes)
 
 
 def _colonnes_alignees(a: Morceau, b: Morceau) -> bool:
