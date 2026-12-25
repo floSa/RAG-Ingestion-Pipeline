@@ -310,6 +310,7 @@ def _purger(
     cleaned_subdir: str | None = None,
     reglages: dict[str, str] | None = None,
     attendre_des_gestes: bool = True,
+    arguments: tuple[str, ...] = ("--oui",),
 ):
     """Lance ``python -m src.wipe_stores`` pour de bon, stores bouchonnes.
 
@@ -362,7 +363,7 @@ def _purger(
     environnement.update(reglages or {})
 
     processus = subprocess.run(
-        [sys.executable, "-m", "src.wipe_stores"],
+        [sys.executable, "-m", "src.wipe_stores", *arguments],
         cwd=tmp_path,
         env=environnement,
         capture_output=True,
@@ -409,6 +410,30 @@ class TestLesBouchonsFonctionnent:
         processus, gestes = _purger(tmp_path)
         assert processus.returncode == 0, processus.stderr
         assert gestes, f"aucun geste trace — les bouchons n'ont pas ete atteints : {processus}"
+
+
+class TestSansConfirmationRienNEstVide:
+    """Sans `--oui`, la commande montre ses cibles et ne supprime rien."""
+
+    def test_les_cibles_sont_affichees_et_rien_n_est_touche(self, tmp_path):
+        datas = _faux_corpus(tmp_path)
+
+        processus, gestes = _purger(
+            tmp_path,
+            source_dir=str(datas),
+            reglages={"S3_ENDPOINT": "un-autre-stockage:9999", "CHROMA_HOST": "une-base"},
+            attendre_des_gestes=False,
+            arguments=(),
+        )
+
+        assert processus.returncode == 2, processus.stdout + processus.stderr
+        assert gestes == [], f"un store a ete touche sans confirmation : {gestes}"
+        assert (datas / ".cleaned" / "htms" / "chapitre.html").exists()
+        _corpus_intact(datas)
+        for cible in ("une-base:8000", "un-autre-stockage:9999", str(datas / ".cleaned")):
+            assert cible in processus.stdout, processus.stdout
+        assert "1 fichiers" in processus.stdout
+        assert "Rien n'a ete vide" in processus.stdout
 
 
 class TestMainPurgeLesTroisStores:

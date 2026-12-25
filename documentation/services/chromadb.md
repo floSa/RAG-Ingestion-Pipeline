@@ -109,7 +109,7 @@ Le message « L'index vectoriel est VIDE, mais l'ancienne base… » est normal 
 
 ```bash
 docker compose run --rm --no-deps -T -e PYTHONPATH=/app -w /app \
-  docling-service python -m src.wipe_stores
+  docling-service python -m src.wipe_stores --oui
 docker compose restart docling-service
 for capteur in pdfs_sensor livres_html_sensor markdown_sensor; do
   docker compose exec -T -w /opt/dagster/app -e PYTHONPATH=/opt/dagster/app \

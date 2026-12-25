@@ -248,7 +248,7 @@ Trois protections encadrent la purge :
 
 ```bash
 docker compose run --rm --no-deps -T -e PYTHONPATH=/app -w /app \
-  docling-service python -m src.wipe_stores
+  docling-service python -m src.wipe_stores --oui
 ```
 
 **Puis, obligatoirement :**
@@ -689,7 +689,8 @@ du mauvais stockage.
 - Test : `tests/unit/test_settings.py::TestLAdresseDuStockageObjetNAAucunDefaut`,
   qui couvre les **deux** classes de réglages (les deux construisent un client).
 
-**Seconde protection** : `wipe_stores` affiche l'adresse qu'il va vider, avant
+**Seconde protection** : sans `--oui`, `wipe_stores` affiche ses cibles, ne vide
+rien et sort en 2. Avec `--oui`, il affiche l'adresse qu'il va vider, avant
 le compte (`--- Stockage objet (seaweedfs:8333) ---`).
 
 **Les identifiants ne sont écrits qu'une fois.** `SEAWEEDFS_RW_*` déclare les

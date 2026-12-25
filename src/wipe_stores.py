@@ -5,8 +5,11 @@ NebulaGraph) et le HTML nettoye. A lancer dans un conteneur jetable du service
 d'extraction, puis redemarrer le service pour recreer le schema NebulaGraph :
 
     docker compose run --rm --no-deps -T -e PYTHONPATH=/app -w /app \\
-      docling-service python -m src.wipe_stores
+      docling-service python -m src.wipe_stores --oui
     docker compose restart docling-service
+
+Sans ``--oui``, la commande affiche ce qu'elle viderait, ne se connecte a aucun
+store, ne supprime rien et sort en 2.
 
 Utile quand la chaine d'extraction change : les identifiants d'elements
 derivent de leur texte, donc une extraction modifiee produit de nouveaux
@@ -25,6 +28,7 @@ stores.
 
 from __future__ import annotations
 
+import argparse
 import shutil
 import sys
 from pathlib import Path
@@ -227,8 +231,32 @@ def purge_cleaned(repertoire: Path, racine: Path) -> int:
     return fichiers
 
 
+def annoncer(settings: Any, source_dir: str) -> None:
+    """Affiche les quatre cibles de la purge, sans rien ouvrir ni supprimer."""
+    from src.docling_service.nebula import SPACE
+    from src.docling_service.vectors import COLLECTION_NAME
+
+    nettoye = cleaned_root(source_dir)
+    fichiers = sum(1 for chemin in nettoye.rglob("*") if chemin.is_file())
+    print("Cette commande VIDERAIT :")
+    print(f"- ChromaDB {settings.chroma_host}:{settings.chroma_port}, {COLLECTION_NAME}")
+    print(f"- stockage objet {settings.s3_endpoint}, bucket {settings.s3_bucket}")
+    print(f"- NebulaGraph {settings.nebula_host}:{settings.nebula_port}, space {SPACE}")
+    print(f"- HTML nettoye {nettoye}, {fichiers} fichiers")
+    print("Rien n'a ete vide. Pour le faire : python -m src.wipe_stores --oui")
+
+
 def main() -> None:
     """Purge les trois stores et le HTML nettoye, et rend compte de chacun."""
+    analyseur = argparse.ArgumentParser(description="Vide les trois stores et le HTML nettoye.")
+    analyseur.add_argument("--oui", action="store_true", help="vider pour de bon")
+    if not analyseur.parse_args().oui:
+        from src.pipeline.settings import get_settings as reglages_du_pipeline
+
+        annoncer(get_settings(), reglages_du_pipeline().source_dir)
+        # Pas 0 : un `&&` ne doit pas enchainer sur une reingestion.
+        sys.exit(2)
+
     import chromadb
 
     from src.docling_service import images
