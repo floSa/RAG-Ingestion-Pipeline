@@ -103,6 +103,16 @@ docker compose ps             # chromadb, seaweedfs et docling-service : healthy
 docker compose logs docling-service | grep "index vectoriel est VIDE"
 ```
 
+**Les capteurs sont actifs par défaut** : dès que `dagster-daemon` tourne, tout document nouveau ou modifié de `Datas/` est ingéré. Pour garder la main, les arrêter avant de lancer le démon. L'arrêt est enregistré dans Postgres et survit aux redémarrages :
+
+```bash
+docker compose up -d dagster-webserver
+for capteur in pdfs_sensor livres_html_sensor markdown_sensor agent_reindex_sensor; do
+  docker compose exec -T -w /opt/dagster/app -e PYTHONPATH=/opt/dagster/app \
+    dagster-webserver dagster sensor stop "$capteur" -w src/workspace.yaml
+done
+```
+
 Le message « L'index vectoriel est VIDE, mais l'ancienne base… » est normal : la nouvelle base est neuve.
 
 ### 4. Réingérer
@@ -115,10 +125,12 @@ for capteur in pdfs_sensor livres_html_sensor markdown_sensor; do
   docker compose exec -T -w /opt/dagster/app -e PYTHONPATH=/opt/dagster/app \
     dagster-webserver dagster sensor cursor "$capteur" \
     --set "reingerer:chroma-1.5.9" -w src/workspace.yaml
+  docker compose exec -T -w /opt/dagster/app -e PYTHONPATH=/opt/dagster/app \
+    dagster-webserver dagster sensor start "$capteur" -w src/workspace.yaml
 done
 ```
 
-`wipe_stores` vide aussi le graphe et les images : la réingestion les refait. Il ne touche ni l'ancien dossier, ni la sauvegarde. Suivre les runs sur <http://localhost:3002>.
+`wipe_stores` vide aussi le graphe et les images : la réingestion les refait. Il ne touche ni l'ancien dossier, ni la sauvegarde. `agent_reindex_sensor` ne se redémarre que si `rag-agent-chat` tourne : sinon il échoue toutes les 30 secondes. Suivre les runs sur <http://localhost:3002>.
 
 ### 4 bis. Ou recopier
 
