@@ -28,14 +28,7 @@ from bs4 import BeautifulSoup
 if TYPE_CHECKING:
     from docling.document_converter import DocumentConverter
 
-from src.docling_service import (
-    images,
-    language,
-    matter,
-    ranking,
-    storage,
-    tableaux,
-)
+from src.docling_service import images, language, matter, ranking, storage
 from src.docling_service.elements import (
     VISUAL_LABELS,
     DocumentAccumulator,
@@ -598,8 +591,6 @@ def _extract_pdf(
     converter = get_converter(ocr=besoin_ocr)
     total_chunks = 0
     failed_batches: list[str] = []
-    # Un seul pour tout le document : un tableau peut etre coupe entre deux lots.
-    suivi = tableaux.Suivi()
     # Combien de titres ont recu un rang mesure, et combien le rang de repli.
     # Le PDF ne classe que les tailles superieures au corps du texte : le
     # reste s'empile sous le titre courant. Sans ce compte, les profondeurs du
@@ -632,7 +623,6 @@ def _extract_pdf(
                     end_page,
                     body_size,
                     size_ranks,
-                    suivi,
                 )
             except Exception as exc:
                 # Une page illisible ne doit pas condamner les 399 autres :
@@ -953,12 +943,8 @@ def _convert_batch(
     end_page: int,
     body_size: float = 0.0,
     size_ranks: dict[float, int] | None = None,
-    suivi: tableaux.Suivi | None = None,
 ) -> tuple[list[dict[str, Any]], Any, tuple[int, int]]:
     """Convertit une plage de pages et construit ses elements.
-
-    ``suivi`` complete les tableaux coupes par un saut de page avant que leur
-    texte soit lu : les elements et les passages en sortent ensemble.
 
     Returns:
         Les elements du lot, le document Docling converti — necessaire au
@@ -972,8 +958,6 @@ def _convert_batch(
     titres = inclassables = 0
 
     for item, _ in result.document.iterate_items():
-        if suivi is not None and suivi.passer(item, document):
-            logger.info("[%s] suite de tableau reconnue : en-tete repris", stem)
         rang = _pdf_heading_rank(item, document, elements, body_size, rangs)
         if rang is not None:
             titres += 1

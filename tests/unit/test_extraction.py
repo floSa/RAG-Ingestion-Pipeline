@@ -170,7 +170,6 @@ class TestUnLotPdfEnEchecRetireLeDocumentPartiel:
             pages_ecartees: Pages que `_front_back_matter_pages` declare sautees.
         """
         trace: dict[str, Any] = {"persistes": [], "oublies": [], "convertis": []}
-        trace["suivis"] = []
 
         # `fitz` est pose par `monkeypatch.setitem`, donc revoque a la fin du
         # test : contrairement a un bouchon pose a la main dans `sys.modules`,
@@ -195,10 +194,8 @@ class TestUnLotPdfEnEchecRetireLeDocumentPartiel:
             end_page: int,
             body_size: Any,
             size_ranks: Any,
-            suivi: Any,
         ) -> Any:
             trace["convertis"].append((start_page, end_page))
-            trace["suivis"].append(suivi)
             if start_page in lots_qui_echouent:
                 raise RuntimeError(f"page {start_page} illisible")
             # Un element par page du lot, avec ses deux pages : le bouchon doit
@@ -250,20 +247,6 @@ class TestUnLotPdfEnEchecRetireLeDocumentPartiel:
         )
         assert trace["persistes"], "le cas voulu n'est pas atteint : aucun lot n'a ete ecrit"
         assert "retire" in str(leve.value)
-
-    def test_un_seul_suivi_des_tableaux_pour_tous_les_lots(
-        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-    ) -> None:
-        """Un suivi par lot perdrait les tableaux coupes entre deux lots."""
-        trace = self._monter(monkeypatch, lots_qui_echouent=set())
-        pdf = tmp_path / "livre.pdf"
-        pdf.write_bytes(b"%PDF-1.4")
-
-        extraction._extract_pdf(pdf, self.IDENTITE, "empreinte", lambda **k: None)
-
-        assert len(trace["suivis"]) > 1
-        assert trace["suivis"][0] is not None
-        assert len({id(suivi) for suivi in trace["suivis"]}) == 1
 
     def test_les_lots_suivants_sont_quand_meme_tentes(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -434,7 +417,6 @@ class TestLeCompteurDePagesPerduesEstGardeASonSiteDAppel:
             end_page: int,
             body_size: Any,
             size_ranks: Any,
-            suivi: Any,
         ) -> Any:
             # Chaque element couvre sa page et la suivante, et aucun element ne
             # prend les pages paires pour page d'entree.
