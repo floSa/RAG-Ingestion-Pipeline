@@ -113,6 +113,7 @@ variable. Aucune valeur n'est écrite ici : `.env` n'est pas versionné.
 | `AGENT_SERVICE_URL` | destination du `POST /reindex`. Vide : appel désactivé, annoncé au démarrage |
 | `AGENT_API_KEY` | seulement si l'agent tourne avec sa propre clé |
 | `SOURCE_DIR` | optionnel, défaut `/opt/dagster/app/Datas` |
+| `TORCH_VARIANT` | optionnel, lu à la construction de l'image Docling : `cu121` (défaut) ou `cpu`, sans CUDA |
 
 Générer les quatre `SEAWEEDFS_*` :
 

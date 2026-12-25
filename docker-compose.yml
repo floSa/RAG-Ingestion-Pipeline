@@ -86,7 +86,7 @@ services:
     image: vesoft/nebula-graph-studio:v3.8.0
     restart: unless-stopped
     ports:
-      - "7001:7001"
+      - "127.0.0.1:7001:7001"
     networks:
       - rag_network
 
@@ -212,7 +212,7 @@ services:
       dockerfile: Dockerfile.dagster
     restart: unless-stopped
     ports:
-      - "3002:3000"
+      - "127.0.0.1:3002:3000"
     env_file: .env
     environment:
       DAGSTER_POSTGRES_USER: ${DAGSTER_POSTGRES_USER}

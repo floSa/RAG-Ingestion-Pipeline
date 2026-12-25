@@ -47,7 +47,7 @@ flowchart LR
 ```
 
 Seuls Dagster (`localhost:3002`) et Nebula Studio (`localhost:7001`) sont
-publiés sur l'hôte.
+publiés, sur cette machine seulement (`127.0.0.1`).
 
 ## Configuration minimale
 
