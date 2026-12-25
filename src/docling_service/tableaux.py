@@ -262,8 +262,8 @@ def _commence_par_une_donnee(
     - elle n'a ni nom de ligne ni toutes ses cases, et rien n'y commence par une
       majuscule : c'est la fin d'une ligne coupee.
 
-    Une annee ne prouve rien, ni des nombres a intervalle regulier (« 36, 38,
-    40 ») : ce sont aussi des noms de colonnes.
+    Une annee ne prouve rien, ni des nombres croissants de gauche a droite
+    (« 37, 39, 42 », « 10 %, 50 %, 90 % ») : ce sont aussi des noms de colonnes.
     """
     ligne = suite[0]
     if not ligne[0] and "" in ligne[1:]:
@@ -283,16 +283,17 @@ def _commence_par_une_donnee(
                 nombres.append(texte)
         elif colonne and texte in avant and any(li[colonne] in avant for li in suite[1:]):
             return True
-    return bool(nombres) and not _intervalle_regulier(nombres)
+    return bool(nombres) and not _croissants(nombres)
 
 
-def _intervalle_regulier(nombres: Sequence[str]) -> bool:
-    """Vrai pour « 1, 2 » ou « 36, 38, 40 » : une serie de noms de colonnes."""
-    if len(nombres) < 2 or not all(n.isdecimal() for n in nombres):
-        return False
-    entiers = [int(n) for n in nombres]
-    ecarts = {y - x for x, y in zip(entiers, entiers[1:], strict=False)}
-    return len(ecarts) == 1 and (len(nombres) > 2 or ecarts == {1})
+def _croissants(nombres: Sequence[str]) -> bool:
+    """Vrai si au moins deux nombres se suivent en ordre croissant."""
+    valeurs = [
+        float(re.sub(r"\s", "", trouve[0]).replace(",", "."))
+        for texte in nombres
+        if (trouve := re.search(r"\d[\d\s]*(?:[.,]\d+)?", texte))
+    ]
+    return len(valeurs) > 1 and all(x < y for x, y in zip(valeurs, valeurs[1:], strict=False))
 
 
 def _forme(texte: str) -> str:

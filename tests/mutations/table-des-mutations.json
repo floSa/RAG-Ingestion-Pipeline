@@ -532,9 +532,9 @@
     },
     {
       "id": "T26",
-      "constat": "une serie reguliere de nombres prouve une suite",
+      "constat": "des nombres croissants prouvent une suite",
       "fichier": "src/docling_service/tableaux.py",
-      "motif": "return bool(nombres) and not _intervalle_regulier(nombres)",
+      "motif": "return bool(nombres) and not _croissants(nombres)",
       "remplacement": "return bool(nombres)",
       "fichier_de_test": "tests/unit/test_tableaux.py",
       "test": "test_des_nombres_qui_sont"

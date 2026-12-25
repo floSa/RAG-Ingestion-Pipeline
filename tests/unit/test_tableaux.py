@@ -238,10 +238,14 @@ TAILLES = [["Ville", "Est", "Sud", "Nord"], ["Olm", "3", "9", "4"], ["Vern", "8"
         (["Taille", "36", "38", "40"], False),
         (["Tour", "1", "2", ""], False),
         (["Secteur", "T1", "T2", "T4"], False),
-        (["Tarn", "36", "38", "41"], True),
-        (["Tarn", "6", "8", ""], True),
+        (["Pointure", "37", "39", "42"], False),
+        (["Seuil", "10 %", "50 %", "90 %"], False),
+        (["Age", "0-5", "6-12", "13-18"], False),
+        (["Montant", "900", "1 000", "1 250,50"], False),
+        (["Tarn", "36", "41", "38"], True),
+        (["Tarn", "8", "6", ""], True),
         (["Tarn", "6", "", ""], True),
-        (["Tarn", "1,5", "2,5", "3,5"], True),
+        (["Tarn", "1,5", "1,5", "3,5"], True),
     ],
 )
 def test_des_nombres_qui_sont_des_noms_ne_prouvent_rien(premiere: list[str], attendu: bool) -> None:
