@@ -236,7 +236,8 @@ def est_la_suite(a: Morceau, b: Morceau) -> bool:
 
     # Reste a prouver que cette ligne est une donnee. L'avis de Docling ne suffit
     # pas : il ne voit pas toujours l'en-tete maigre d'un tableau de textes.
-    return _est_une_donnee(corps, b.textes[0])
+    noms = {texte for ligne in a.textes[:n] for texte in ligne if texte}
+    return not noms & set(b.textes[0]) and _est_une_donnee(corps, b.textes[0])
 
 
 def _est_une_donnee(corps: Sequence[Sequence[str]], ligne: Sequence[str]) -> bool:
@@ -244,27 +245,43 @@ def _est_une_donnee(corps: Sequence[Sequence[str]], ligne: Sequence[str]) -> boo
 
     Une preuve suffit :
 
-    - une de ses valeurs est deja dans la meme colonne (« en service ») ;
-    - elle remplit d'un nombre une colonne de nombres. Une annee ne prouve rien,
-      c'est aussi un nom de colonne, meme sous une colonne d'annees ;
     - son nom suit la forme des precedents, au numero pres (« Pompe 7 », puis
       « Pompe 8 ») ;
-    - elle n'a ni nom de ligne ni toutes ses cases : c'est la fin d'une ligne
-      coupee, un en-tete ne laisse vide que son coin.
+    - une de ses valeurs est deja dans la meme colonne (« en service ») ;
+    - elle remplit d'un nombre une colonne de nombres ;
+    - elle n'a ni nom de ligne ni toutes ses cases, et rien n'y commence par une
+      majuscule : c'est la fin d'une ligne coupee.
+
+    Une annee ne prouve rien, ni des nombres a intervalle regulier (« 36, 38,
+    40 ») : ce sont aussi des noms de colonnes.
     """
     if not ligne[0] and "" in ligne[1:]:
-        return True
+        return not any(texte[:1].isupper() for texte in ligne)
     forme = _forme(ligne[0])
     numerotee = "#" in forme and any(c.isalpha() for c in forme)
     if numerotee and forme in {_forme(li[0]) for li in corps}:
         return True
+
+    nombres = []
     for colonne, texte in enumerate(ligne):
         avant = [li[colonne] for li in corps]
-        if colonne and texte and texte in avant:
+        if not texte or ANNEE.fullmatch(texte):
+            continue
+        if _nature([texte]) == "nombre":
+            if _nature(avant) == "nombre":
+                nombres.append(texte)
+        elif colonne and texte in avant:
             return True
-        if _nature([texte]) == _nature(avant) == "nombre" and not ANNEE.fullmatch(texte):
-            return True
-    return False
+    return bool(nombres) and not _intervalle_regulier(nombres)
+
+
+def _intervalle_regulier(nombres: Sequence[str]) -> bool:
+    """Vrai pour « 1, 2 » ou « 36, 38, 40 » : une serie de noms de colonnes."""
+    if len(nombres) < 2 or not all(n.isdecimal() for n in nombres):
+        return False
+    entiers = [int(n) for n in nombres]
+    ecarts = {y - x for x, y in zip(entiers, entiers[1:], strict=False)}
+    return len(ecarts) == 1 and (len(nombres) > 2 or ecarts == {1})
 
 
 def _forme(texte: str) -> str:

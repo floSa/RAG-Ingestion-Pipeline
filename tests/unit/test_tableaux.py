@@ -212,6 +212,37 @@ def test_le_numero_suivant_dans_les_noms_de_ligne_prouve_la_suite() -> None:
     assert suivi.passer(_table(pages, 2, 60, [["Site 3", "2011"]]), pages) is True
 
 
+def test_une_annee_deja_vue_ne_prouve_rien() -> None:
+    pages, suivi = _pages(), Suivi()
+    suivi.passer(_table(pages, 1, 680, ANNEES, GRAS), pages)
+
+    assert suivi.passer(_table(pages, 2, 60, [["Poste", "1998"], ["a", "3"]]), pages) is False
+
+
+TAILLES = [["Ville", "Est", "Sud", "Nord"], ["Olm", "3", "9", "4"], ["Vern", "8", "2", "7"]]
+
+
+@pytest.mark.parametrize(
+    ("premiere", "attendu"),
+    [
+        (["Taille", "36", "38", "40"], False),
+        (["Tour", "1", "2", ""], False),
+        (["Tarn", "36", "38", "41"], True),
+        (["Tarn", "6", "8", ""], True),
+        (["Tarn", "6", "", ""], True),
+        (["Tarn", "1,5", "2,5", "3,5"], True),
+    ],
+)
+def test_des_nombres_a_intervalle_regulier_ne_prouvent_rien(
+    premiere: list[str], attendu: bool
+) -> None:
+    pages, suivi = _pages(), Suivi()
+    suivi.passer(_table(pages, 1, 680, TAILLES, GRAS), pages)
+
+    b = _table(pages, 2, 60, [premiere, ["Isle", "5", "1", "6"]])
+    assert suivi.passer(b, pages) is attendu
+
+
 @pytest.mark.parametrize("nom", ["Poste", "2030"])
 def test_des_annees_sous_des_annees_ne_prouvent_rien(nom: str) -> None:
     """Un budget par annee, juste apres une liste de sites et leur ouverture."""
@@ -238,6 +269,12 @@ def test_des_annees_sous_des_annees_ne_prouvent_rien(nom: str) -> None:
             {},
             {"lignes": [["Pompe D", "31", ""], ["Pompe E", "7", "5"]]},
             id="nombres-sur-texte-plus-bas",
+        ),
+        pytest.param(
+            {}, {"lignes": [["Debit", "4", "marche"], *SUITE]}, id="nom-de-colonne-du-premier"
+        ),
+        pytest.param(
+            {}, {"lignes": [["", "", "Pression"], *SUITE]}, id="en-tete-incomplet-a-majuscule"
         ),
         pytest.param({}, {"lignes": TEXTES}, id="rien-ne-prouve-la-suite"),
         pytest.param({}, {"lignes": TEXTES, "entetes": 0}, id="rien-ne-le-prouve-selon-docling"),

@@ -363,7 +363,7 @@
       "id": "T7",
       "constat": "rien ne prouve que la ligne est une donnee",
       "fichier": "src/docling_service/tableaux.py",
-      "motif": "return _est_une_donnee(corps, b.textes[0])",
+      "motif": "return not noms & set(b.textes[0]) and _est_une_donnee(corps, b.textes[0])",
       "remplacement": "return True",
       "fichier_de_test": "tests/unit/test_tableaux.py",
       "test": "test_au_moindre_doute"
@@ -372,10 +372,10 @@
       "id": "T8",
       "constat": "une annee passe pour une donnee",
       "fichier": "src/docling_service/tableaux.py",
-      "motif": " and not ANNEE.fullmatch(texte):",
-      "remplacement": ":",
+      "motif": "if not texte or ANNEE.fullmatch(texte):",
+      "remplacement": "if not texte:",
       "fichier_de_test": "tests/unit/test_tableaux.py",
-      "test": "test_au_moindre_doute"
+      "test": "test_des_annees"
     },
     {
       "id": "T9",
@@ -507,8 +507,8 @@
       "id": "T23",
       "constat": "une valeur deja vue ne prouve plus rien",
       "fichier": "src/docling_service/tableaux.py",
-      "motif": "if colonne and texte and texte in avant:",
-      "remplacement": "if False:",
+      "motif": "elif colonne and texte in avant:",
+      "remplacement": "elif False:",
       "fichier_de_test": "tests/unit/test_tableaux.py",
       "test": "test_une_valeur_deja_vue"
     },
@@ -529,6 +529,33 @@
       "remplacement": "if False and forme in",
       "fichier_de_test": "tests/unit/test_tableaux.py",
       "test": "test_le_numero_suivant"
+    },
+    {
+      "id": "T26",
+      "constat": "une serie reguliere de nombres prouve une suite",
+      "fichier": "src/docling_service/tableaux.py",
+      "motif": "return bool(nombres) and not _intervalle_regulier(nombres)",
+      "remplacement": "return bool(nombres)",
+      "fichier_de_test": "tests/unit/test_tableaux.py",
+      "test": "test_des_nombres_a_intervalle"
+    },
+    {
+      "id": "T27",
+      "constat": "reprendre un nom de colonne n'arrete plus rien",
+      "fichier": "src/docling_service/tableaux.py",
+      "motif": "return not noms & set(b.textes[0]) and _est_une",
+      "remplacement": "return _est_une",
+      "fichier_de_test": "tests/unit/test_tableaux.py",
+      "test": "test_au_moindre_doute"
+    },
+    {
+      "id": "T28",
+      "constat": "un en-tete incomplet passe pour une fin de ligne",
+      "fichier": "src/docling_service/tableaux.py",
+      "motif": "return not any(texte[:1].isupper() for texte in ligne)",
+      "remplacement": "return True",
+      "fichier_de_test": "tests/unit/test_tableaux.py",
+      "test": "test_au_moindre_doute"
     }
   ]
 }
